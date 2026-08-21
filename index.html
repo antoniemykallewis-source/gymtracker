@@ -2143,7 +2143,7 @@ function normalise(){
 const SUPA_URL = 'https://equotivtnvikmqvptnsa.supabase.co';
 const SUPA_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImVxdW90aXZ0bnZpa21xdnB0bnNhIiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODczMzc3NTcsImV4cCI6MjEwMjkxMzc1N30.1rjnMuGMm76Teh8oBD8Pf06PIboY2ygBRP-6vXbhiUM';
 
-let sb=null, sess=null, pushT=null, syncState='off', lastSync=0, gateEmail='';
+let sb=null, sess=null, pushT=null, syncState='off', lastSync=0;
 const SYNC_ON = !!(SUPA_URL && SUPA_KEY);
 
 function initSupa(){
@@ -2241,9 +2241,16 @@ function paintSync(){
   }
 }
 
-/* ---- the gate ---- */
-function showGate(step){
+/* ---- the gate ----
+   Email and password rather than a magic link, on purpose. Supabase's
+   built-in mail sender is capped at 2 messages an hour for the entire
+   project, and since June 2026 free projects cannot edit the email
+   templates without custom SMTP. Three people signing up would break it.
+   Password auth sends no email at all, so none of that applies. Add SMTP
+   later and we can turn on reset-by-email.                              */
+function showGate(mode){
   const g=$('gate'); if(!g) return;
+  mode = mode==='up' ? 'up' : 'in';
   g.classList.add('on');
   g.innerHTML =
     '<div class="gate-in">'+
@@ -2251,46 +2258,53 @@ function showGate(step){
       '<div class="lbl">Vessel Archive</div>'+
       '<h1 class="display" style="margin:12px 0 0">Block</h1>'+
       '<p class="gate-lede">Twelve weeks. Your log, your plan, on every device you own.</p>'+
-      (step==='code'
-        ? '<div class="lbl" style="margin-bottom:10px">Code sent to '+esc(gateEmail)+'</div>'+
-          '<input id="gCode" class="gate-input" inputmode="numeric" autocomplete="one-time-code" placeholder="6 digit code">'+
-          '<button class="gate-btn" id="gVerify">Sign in</button>'+
-          '<button class="gate-alt" id="gBack">Use a different email</button>'+
-          '<p class="gate-note">The email also has a link. Tapping it signs you in too, but the code keeps you in this browser, which is the one you want.</p>'
-        : '<input id="gEmail" class="gate-input" type="email" inputmode="email" autocomplete="email" placeholder="you@email.com">'+
-          '<button class="gate-btn" id="gSend">Send me a code</button>'+
-          '<p class="gate-note">No password. You get a six digit code by email. First time in creates your account.</p>')+
+      '<div class="lbl" style="margin-bottom:10px">'+(mode==='up'?'Create your account':'Sign in')+'</div>'+
+      '<input id="gEmail" class="gate-input" type="email" inputmode="email" autocomplete="email" placeholder="you@email.com">'+
+      '<input id="gPass" class="gate-input" type="password" autocomplete="'+(mode==='up'?'new-password':'current-password')+'" placeholder="password">'+
+      '<button class="gate-btn" id="gGo">'+(mode==='up'?'Create account':'Sign in')+'</button>'+
+      '<button class="gate-alt" id="gSwap">'+(mode==='up'?'I already have an account':'I need an account')+'</button>'+
+      '<p class="gate-note">'+(mode==='up'
+        ? 'Six characters or more. Use your password manager, because there is no reset email yet. Your log is tied to this account on every device you sign in on.'
+        : 'Same email and password on your phone, tablet and laptop gets you the same log.')+'</p>'+
       '<div class="gate-err" id="gErr"></div>'+
     '</div>';
 
   const err=m=>{ $('gErr').textContent=m||''; };
+  const email=()=>($('gEmail').value||'').trim();
+  const pass =()=>($('gPass').value||'');
 
-  if(step==='code'){
-    $('gCode').focus();
-    $('gVerify').onclick=async()=>{
-      const token=($('gCode').value||'').trim();
-      if(token.length<6) return err('Enter the six digit code.');
-      $('gVerify').textContent='Checking…';
-      try{
-        const {data,error}=await sb.auth.verifyOtp({email:gateEmail,token:token,type:'email'});
+  $('gSwap').onclick=()=>showGate(mode==='up'?'in':'up');
+  $('gPass').onkeydown=e=>{ if(e.key==='Enter') $('gGo').click(); };
+
+  $('gGo').onclick=async()=>{
+    if(!/.+@.+\..+/.test(email())) return err('That does not look like an email.');
+    if(pass().length<6) return err('Password needs six characters or more.');
+    const btn=$('gGo'), label=btn.textContent;
+    btn.textContent='Working…'; err('');
+    try{
+      if(mode==='up'){
+        const {data,error}=await sb.auth.signUp({email:email(),password:pass()});
         if(error) throw error;
-        sess=data.session; hideGate(); await pull(); toast('Signed in');
-      }catch(e){ $('gVerify').textContent='Sign in'; err(e.message||'That code did not work.'); }
-    };
-    $('gBack').onclick=()=>showGate('email');
-  } else {
-    $('gSend').onclick=async()=>{
-      const email=($('gEmail').value||'').trim();
-      if(!/.+@.+\..+/.test(email)) return err('That does not look like an email.');
-      $('gSend').textContent='Sending…';
-      try{
-        const {error}=await sb.auth.signInWithOtp({email:email,options:{shouldCreateUser:true}});
+        if(!data.session){
+          btn.textContent=label;
+          return err('Account made, but this project still wants email confirmation. Turn "Confirm email" off in Supabase, then sign in.');
+        }
+        sess=data.session;
+      } else {
+        const {data,error}=await sb.auth.signInWithPassword({email:email(),password:pass()});
         if(error) throw error;
-        gateEmail=email; showGate('code');
-      }catch(e){ $('gSend').textContent='Send me a code'; err(e.message||'Could not send that.'); }
-    };
-    $('gEmail').onkeydown=e=>{ if(e.key==='Enter') $('gSend').click(); };
-  }
+        sess=data.session;
+      }
+      hideGate(); await pull(); toast(mode==='up'?'Account created':'Signed in');
+    }catch(e){
+      btn.textContent=label;
+      const m=(e&&e.message)||'';
+      if(/already registered/i.test(m)) err('That email already has an account. Switch to sign in.');
+      else if(/Invalid login/i.test(m)) err('Wrong email or password. If you have not made an account yet, tap below.');
+      else err(m||'That did not work.');
+    }
+  };
+  $('gEmail').focus();
 }
 function hideGate(){ const g=$('gate'); if(g){ g.classList.remove('on'); g.innerHTML=''; } }
 
@@ -2307,11 +2321,11 @@ async function startAuth(){
 
   sb.auth.onAuthStateChange((_e,s)=>{
     sess=s||null;
-    if(!sess){ syncState='off'; showGate('email'); }
+    if(!sess){ syncState='off'; showGate('in'); }
   });
 
   if(sess){ hideGate(); renderAll(); await pull(); }
-  else { renderAll(); showGate('email'); }
+  else { renderAll(); showGate('in'); }
 }
 async function signOut(){
   if(!sb) return;
@@ -2319,7 +2333,7 @@ async function signOut(){
   await push();
   await sb.auth.signOut();
   sess=null; syncState='off';
-  showGate('email');
+  showGate('in');
 }
 
 /* ============================ BOOT =========================== */
