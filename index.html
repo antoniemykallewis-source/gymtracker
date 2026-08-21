@@ -6,14 +6,16 @@
 <meta name="theme-color" content="#0B0B0B">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<meta name="apple-mobile-web-app-title" content="Block">
-<title>Block / Vessel Archive</title>
+<meta name="apple-mobile-web-app-title" content="Receipts">
+<title>Receipts / Vessel Archive</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Archivo:ital,wdth,wght@0,62..125,300..900;1,62..125,300..900&family=Instrument+Serif:ital@0;1&family=Martian+Mono:wght@300..600&display=swap" rel="stylesheet">
 <style>
 /* ==================================================================
-   BLOCK  ·  12-week hypertrophy tracker  ·  Vessel Archive edition
+   RECEIPTS  ·  12-week hypertrophy tracker  ·  Vessel Archive
+   The name is from the brand guide: proof beats promises. "Block" still
+   means a mesocycle everywhere in the copy, which is the training term.
    FOR ANY CLAUDE EDITING THIS FILE LATER
 
    BRAND (from Vessel Archive Visual Brand Guide v1.3)
@@ -627,6 +629,13 @@ main{flex:1;padding:0 var(--pad) 24px;display:flex;flex-direction:column}
 "use strict";
 
 /* ========================== PROGRAM ========================== */
+/* ---- the name, in one place ----
+   Change these two lines and the sign-in header, the browser tab and the
+   home-screen icon label all follow. Nothing else references the name.
+   "Block" elsewhere in the copy means a mesocycle and should stay.        */
+const APP_NAME = 'Receipts';
+const APP_EYEBROW = 'Vessel Archive / Training';
+
 const PROGRAM_VERSION = 5;
 const WEEKS = 12;
 
@@ -825,23 +834,11 @@ const MUSCLES=[['chest','Chest'],['back','Back'],['delts','Delts'],['biceps','Bi
   ['calves','Calves'],['abs','Abs']];
 const ZONE_LOW=10, ZONE_HIGH=20, SCALE_MAX=26;
 
-/* Carried over from the old tracker. One set each, because that build only
-   recorded a single top set per exercise. */
-const SEED=[
-  ['legs','hackSquat',1,180,6,''],['legs','legPress',1,270,10,''],
-  ['legs','lyingCurl',1,130,10,''],['legs','standCalf',1,100,10,''],
-  ['pushA','bench',1,225,5,''],['pushA','dbIncline',1,55,8,''],['pushA','cableFly',1,35,12,''],
-  ['pushA','ohp',1,95,6,''],['pushA','ropePushdown',1,44,10,''],['pushA','cableLatRaiseA',1,11,15,''],
-  ['pushA','bench',2,225,6,''],['pushA','dbIncline',2,60,8,''],['pushA','cableFly',2,35,12,''],
-  ['pushA','ohp',2,140,8,'check this number'],['pushA','ropePushdown',2,33,15,''],
-  ['pushA','cableLatRaiseA',2,16.5,15,''],
-  ['pullA','deadlift',1,315,4,''],['pullA','csRow',1,130,10,''],['pullA','pullUp',1,130,8,'lat pulldown'],
-  ['pullA','bbCurl',1,50,10,''],['pullA','facePull',1,55,15,''],
-  ['pushB','benchVol',1,205,8,''],['pushB','dbShoulderPress',1,55,8,''],['pushB','dip',1,140,10,''],
-  ['pushB','ohCableExt',1,33,7,''],['pushB','cableLatRaiseB',1,16.5,12,''],['pushB','benchVol',2,225,5,''],
-  ['pullB','latPulldown',1,140,10,''],['pullB','inclineCurl',1,25,10,''],['pullB','hammerCurl',1,38,10,''],
-  ['pullB','legExt',1,120,12,''],['pullB','hangingLeg',1,0,8,'bodyweight']
-];
+/* No logged data is baked into this file. It used to carry a starter log,
+   which was fine when the file was one person's, and wrong the moment other
+   people could sign up: everyone inherited someone else's bench numbers.
+   Real history now comes from the signed-in account, or from a previous
+   build's storage on the same device via fromV2 below. */
 
 /* ========================== STORAGE ========================== */
 const KEY='vaBlockTracker-v1';
@@ -1810,7 +1807,7 @@ function wireProgram(){
       const blob=new Blob([JSON.stringify(S,null,2)],{type:'application/json'});
       const a=document.createElement('a');
       a.href=URL.createObjectURL(blob);
-      a.download='block-wk'+S.week+'.json';
+      a.download=APP_NAME.toLowerCase().replace(/\s+/g,'-')+'-wk'+S.week+'.json';
       document.body.appendChild(a); a.click(); document.body.removeChild(a);
       setTimeout(()=>URL.revokeObjectURL(a.href),1200); toast('Backup saved');
     };
@@ -2059,7 +2056,6 @@ function putSet(week,dayId,exId,w,r,note){
   if(note) e.note=String(note);
   return 1;
 }
-function seedIn(){ SEED.forEach(x=>putSet(x[2],x[0],x[1],x[3],x[4],x[5])); return SEED.length; }
 /* The previous build stored one {wt,reps} per lift. Fold it into sets[0]. */
 function fromV2(obj){
   let n=0;
@@ -2255,9 +2251,9 @@ function showGate(mode){
   g.innerHTML =
     '<div class="gate-in">'+
       '<div class="gate-ring"></div>'+
-      '<div class="lbl">Vessel Archive</div>'+
-      '<h1 class="display" style="margin:12px 0 0">Block</h1>'+
-      '<p class="gate-lede">Twelve weeks. Your log, your plan, on every device you own.</p>'+
+      '<div class="lbl">'+esc(APP_EYEBROW)+'</div>'+
+      '<h1 class="display" style="margin:12px 0 0">'+esc(APP_NAME)+'</h1>'+
+      '<p class="gate-lede">Proof beats promises. Twelve weeks of yours, on every device you own.</p>'+
       '<div class="lbl" style="margin-bottom:10px">'+(mode==='up'?'Create your account':'Sign in')+'</div>'+
       '<input id="gEmail" class="gate-input" type="email" inputmode="email" autocomplete="email" placeholder="you@email.com">'+
       '<input id="gPass" class="gate-input" type="password" autocomplete="'+(mode==='up'?'new-password':'current-password')+'" placeholder="password">'+
@@ -2337,8 +2333,13 @@ async function signOut(){
 }
 
 /* ============================ BOOT =========================== */
+function applyName(){
+  document.title = APP_NAME + ' / Vessel Archive';
+  const m=document.querySelector('meta[name="apple-mobile-web-app-title"]');
+  if(m) m.setAttribute('content', APP_NAME);
+}
 function renderAll(){
-  applyPhase(); renderTabs(); renderHeader();
+  applyName(); applyPhase(); renderTabs(); renderHeader();
   $('main').oninput=null; $('main').onclick=null;
   if(S.tab==='weeks') renderWeeks();
   else if(S.tab==='board') renderBoard();
@@ -2351,12 +2352,13 @@ function renderAll(){
   if(raw){ try{ S=Object.assign(S,JSON.parse(raw)); }catch(e){} }
   normalise();
   if(!raw){
+    /* Fresh browser. Start empty. The only thing worth pulling in is a log
+       from an earlier build sitting in this same browser's storage. */
     let n=0;
     S.pid=DEFAULT_PID;
     try{ const old=Store.get(OLD_KEY); if(old) n=fromV2(JSON.parse(old)); }catch(e){}
-    if(!n) n=seedIn();
     save();
-    setTimeout(()=>toast(n+' sets carried over'),700);
+    if(n) setTimeout(()=>toast(n+' sets carried over'),700);
   }
   startAuth();
 })();
