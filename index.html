@@ -192,26 +192,31 @@ main{flex:1;padding:0 var(--pad) 24px;display:flex;flex-direction:column}
   text-transform:uppercase;color:var(--faint)}
 
 /* ========================== PER-SET LOGGING ========================== */
-.sets{padding:16px}
-.sethead{display:grid;grid-template-columns:30px 1fr 1fr 68px;gap:8px;
-  padding-bottom:9px;border-bottom:1px solid var(--rule)}
+.sets{padding:15px 16px 16px}
+.sethead{display:grid;grid-template-columns:26px 1fr 1fr 54px;gap:9px;
+  padding-bottom:8px;border-bottom:1px solid var(--rule)}
 .sethead span{font-family:'Martian Mono',monospace;font-size:8.5px;letter-spacing:.08em;
   text-transform:uppercase;color:var(--faint)}
 .sethead span:nth-child(2),.sethead span:nth-child(3){text-align:center}
 .sethead span:nth-child(4){text-align:right}
-.setrow{display:grid;grid-template-columns:30px 1fr 1fr 68px;gap:8px;align-items:center;
-  padding:9px 0;border-bottom:1px solid var(--rule)}
+.setrow{display:grid;grid-template-columns:26px 1fr 1fr 54px;gap:9px;align-items:center;
+  padding:6px 0;border-bottom:1px solid var(--rule)}
 .setrow:last-of-type{border-bottom:0}
 .setno{font-family:'Martian Mono',monospace;font-size:11px;font-weight:600;color:var(--faint)}
 .setrow.done .setno{color:var(--lime)}
-.setrow input{width:100%;height:54px;background:var(--ink);color:var(--paper);
+.setrow input{width:100%;height:48px;background:var(--ink);color:var(--paper);
   border:1px solid var(--rule-2);text-align:center;
-  font-family:'Martian Mono',monospace;font-size:19px;font-weight:600;padding:0 4px}
+  font-family:'Martian Mono',monospace;font-size:16px;font-weight:500;padding:0 4px;
+  letter-spacing:-.02em}
 .setrow input::placeholder{color:#3A3A38;font-weight:400}
 .setrow input:focus{outline:none;border-color:var(--lime);background:var(--ink-3)}
 .setrow.done input{border-color:rgba(223,255,0,.4)}
-.setprev{font-family:'Martian Mono',monospace;font-size:9.5px;color:var(--faint);
+.setprev{font-family:'Martian Mono',monospace;font-size:9px;color:var(--faint);
   text-align:right;line-height:1.35}
+.setprev i{font-style:normal;letter-spacing:.08em;text-transform:uppercase;font-size:8px}
+.setrow.warm .setno{color:var(--violet)}
+.setrow.warm input{border-color:rgba(185,150,255,.28);color:var(--dim);font-size:15px}
+.setrow.warm.done input{color:var(--paper)}
 .setprev b{color:var(--dim);font-weight:400}
 .setctl{display:flex;gap:8px;margin-top:14px}
 .chip{border:1px solid var(--rule-2);border-radius:99px;padding:9px 14px;
@@ -251,6 +256,9 @@ main{flex:1;padding:0 var(--pad) 24px;display:flex;flex-direction:column}
   text-transform:uppercase}
 .gate-alt{width:100%;height:50px;margin-top:9px;border:1px solid var(--rule-2);color:var(--dim);
   font-family:'Martian Mono',monospace;font-size:10px;letter-spacing:.1em;text-transform:uppercase}
+.pick{display:block;width:100%;text-align:left;border:2px solid var(--rule-2);
+  padding:18px 16px;margin-bottom:11px;transition:border-color .16s,background .16s}
+.pick:active{border-color:var(--lime);background:var(--ink-2)}
 .gate-note{font-size:13.5px;line-height:1.55;color:var(--faint);margin:18px 0 0}
 .gate-err{font-size:13.5px;color:var(--orange);margin-top:14px;min-height:18px}
 .syncdot{width:8px;height:8px;border-radius:50%;background:var(--faint);flex:0 0 auto}
@@ -570,7 +578,7 @@ main{flex:1;padding:0 var(--pad) 24px;display:flex;flex-direction:column}
 .display.brk{overflow-wrap:anywhere}
 
 @media(min-width:412px){
-  .setrow input{height:58px;font-size:21px}
+  .setrow input{height:52px;font-size:18px}
   .wkgrid{grid-template-columns:186px repeat(12,68px)}
 }
 @supports(height:100dvh){ .sheet{max-height:86dvh} }
@@ -648,7 +656,7 @@ const HEAVY_ROTATION = {
   days: [
     {id:'pushA', tab:'Push', display:'Upper A', title:'Push / heavy bench',
       exercises:[
-        {id:'bench',name:'Barbell Bench Press',sets:4,reps:'5-8',rpe:8,rest:'3 min',main:true,bar:45,m:{chest:1,triceps:.5,delts:.5}},
+        {id:'bench',name:'Barbell Bench Press',sets:3,reps:'5-8',rpe:8,rest:'3 min',main:true,bar:45,m:{chest:1,triceps:.5,delts:.5}},
         {id:'dbIncline',name:'Dumbbell Incline Press',sets:3,reps:'8-10',rpe:8,rest:'2 min',m:{chest:1,triceps:.5,delts:.5}},
         {id:'cableFly',name:'Cable Fly',sets:3,reps:'12-15',rpe:9,rest:'60 sec',m:{chest:1}},
         {id:'ohp',name:'Barbell Overhead Press',sets:3,reps:'6-8',rpe:8,rest:'2 min',bar:45,m:{delts:1,triceps:.5}},
@@ -657,18 +665,18 @@ const HEAVY_ROTATION = {
       ]},
     {id:'pullA', tab:'Pull', display:'Pull A', title:'Pull / deadlift and thickness',
       exercises:[
-        {id:'deadlift',name:'Conventional Deadlift',sets:4,reps:'4-6',rpe:8,rest:'3-4 min',main:true,bar:45,m:{back:1,glutes:1,hams:.5}},
-        {id:'csRow',name:'Chest-Supported Row',sets:4,reps:'8-10',rpe:8,rest:'2 min',m:{back:1,biceps:.5}},
-        {id:'pullUp',name:'Weighted Pull-Up (or Lat Pulldown)',sets:4,reps:'8-10',rpe:8,rest:'2 min',main:true,m:{back:1,biceps:.5}},
+        {id:'deadlift',name:'Conventional Deadlift',sets:3,reps:'4-6',rpe:8,rest:'3-4 min',main:true,bar:45,m:{back:1,glutes:1,hams:.5}},
+        {id:'csRow',name:'Chest-Supported Row',sets:3,reps:'8-10',rpe:8,rest:'2 min',m:{back:1,biceps:.5}},
+        {id:'pullUp',name:'Weighted Pull-Up (or Lat Pulldown)',sets:3,reps:'8-10',rpe:8,rest:'2 min',main:true,m:{back:1,biceps:.5}},
         {id:'bbCurl',name:'Barbell Curl',sets:3,reps:'10-12',rpe:9,rest:'60 sec',bar:45,m:{biceps:1}},
         {id:'facePull',name:'Face Pull',sets:3,reps:'15-20',rpe:8,rest:'60 sec',m:{delts:.5,back:.5}}
       ]},
     {id:'legs', tab:'Legs', display:'Legs', title:'Legs / heavy',
       exercises:[
-        {id:'hackSquat',name:'Hack Squat',sets:4,reps:'6-10',rpe:8,rest:'3 min',main:true,m:{quads:1,glutes:.5,hams:.5}},
+        {id:'hackSquat',name:'Hack Squat',sets:3,reps:'6-10',rpe:8,rest:'3 min',main:true,m:{quads:1,glutes:.5,hams:.5}},
         {id:'legPress',name:'Leg Press',sets:3,reps:'10-12',rpe:8,rest:'2 min',m:{quads:1,glutes:.5}},
         {id:'lyingCurl',name:'Lying Leg Curl',sets:3,reps:'10-12',rpe:8,rest:'90 sec',m:{hams:1}},
-        {id:'standCalf',name:'Standing Calf Raise',sets:4,reps:'10-15',rpe:9,rest:'60 sec',m:{calves:1}}
+        {id:'standCalf',name:'Standing Calf Raise',sets:3,reps:'10-15',rpe:9,rest:'60 sec',m:{calves:1}}
       ]},
     {id:'pushB', tab:'Push II', display:'Upper B', title:'Push II / bench volume and delts',
       exercises:[
@@ -851,7 +859,7 @@ const Store={
 
 /* =========================== STATE =========================== */
 let S={ v:4, tab:'train', pid:DEFAULT_PID, week:1, day:'pushA', idx:0,
-        progTab:'guide', editDay:'pushA', timerMode:'auto', beep:1,
+        progTab:'guide', editDay:'pushA', timerMode:'auto', beep:1, planChosen:false,
         programs:{}, logs:{} };
 let saveT=null;
 const save=()=>{
@@ -886,9 +894,21 @@ function entry(week,dayId,exId,make){
   return e;
 }
 const setDone=s=>!!(s&&s.w!==''&&s.w!=null&&s.r!==''&&s.r!=null);
-function doneSets(e){ return e&&e.sets?e.sets.filter(setDone):[]; }
+/* The first row of every exercise is a warm-up. It is saved, but it never
+   counts: not toward volume, not toward tonnage, not toward a best set or a
+   PR. doneSets() is what the whole app scores off, so excluding warm-ups
+   here excludes them everywhere. */
+const isWarm=s=>!!(s&&s.warm);
+function workSets(e){ return e&&e.sets?e.sets.filter(x=>!isWarm(x)):[]; }
+function doneSets(e){ return workSets(e).filter(setDone); }
+function allDone(e){ return e&&e.sets?e.sets.filter(setDone):[]; }
 const hasData=e=>doneSets(e).length>0;
-function ensureSets(e,n){ while(e.sets.length<n) e.sets.push({w:'',r:''}); }
+function ensureSets(e,n){
+  /* Only shape an untouched entry. Anything already logged keeps whatever
+     rows it has, so old sessions don't lose a set to a retro warm-up. */
+  if(!allDone(e).length && (!e.sets.length || !isWarm(e.sets[0]))) e.sets=[{w:'',r:'',warm:true}];
+  for(let i=workSets(e).length;i<n;i++) e.sets.push({w:'',r:''});
+}
 function bestSet(e){
   let b=null;
   doneSets(e).forEach(s=>{ const v=e1rm(+s.w,+s.r); if(!b||v>b.est) b={est:v,w:+s.w,r:+s.r}; });
@@ -1096,7 +1116,7 @@ function readHTML(rd, e){
       (showFill
         ? '<button class="target" id="btnTarget" data-wt="'+rd.action.wt+'" data-reps="'+rd.action.reps+'">'+
           '<span class="tl">Call</span><span class="tv">'+rd.action.wt+' × '+rd.action.reps+'</span>'+
-          '<span class="tg">Fill all</span></button>'
+          '<span class="tg">Use</span></button>'
         : (rd.action?'<div class="read-call"><span class="tl">Call</span><span class="tv">'+
             rd.action.wt+' × '+rd.action.reps+'</span></div>':''))+
     '</div></div>';
@@ -1228,15 +1248,19 @@ function renderLift(dir){
   const pb=isPB(S.day,ex.id,S.week);
 
   const prevSets=prev?doneSets(prev.e):[];
+  let wi=0;
   const setRows=e.sets.map((s,i)=>{
-    const ps=prevSets[i];
-    return '<div class="setrow'+(setDone(s)?' done':'')+'" data-row="'+i+'">'+
-      '<span class="setno">'+String(i+1).padStart(2,'0')+'</span>'+
+    const warm=isWarm(s);
+    const label= warm ? 'W' : String(++wi).padStart(2,'0');
+    const ps= warm ? null : prevSets[wi-1];
+    const nm= warm ? 'Warm-up' : 'Set '+wi;
+    return '<div class="setrow'+(setDone(s)?' done':'')+(warm?' warm':'')+'" data-row="'+i+'">'+
+      '<span class="setno">'+label+'</span>'+
       '<input inputmode="decimal" data-f="w" data-i="'+i+'" value="'+(s.w!==''&&s.w!=null?s.w:'')+
-        '" placeholder="'+(ps?ps.w:'—')+'" aria-label="Set '+(i+1)+' weight">'+
+        '" placeholder="'+(ps?ps.w:'—')+'" aria-label="'+nm+' weight">'+
       '<input inputmode="numeric" data-f="r" data-i="'+i+'" value="'+(s.r!==''&&s.r!=null?s.r:'')+
-        '" placeholder="'+(ps?ps.r:'—')+'" aria-label="Set '+(i+1)+' reps">'+
-      '<span class="setprev">'+(ps?('<b>'+ps.w+'</b>×'+ps.r):'—')+'</span>'+
+        '" placeholder="'+(ps?ps.r:'—')+'" aria-label="'+nm+' reps">'+
+      '<span class="setprev">'+(warm?'<i>warm</i>':(ps?('<b>'+ps.w+'</b>×'+ps.r):'—'))+'</span>'+
     '</div>';
   }).join('');
 
@@ -1268,7 +1292,7 @@ function renderLift(dir){
         '<div id="setBox">'+setRows+'</div>'+
         '<div class="setctl">'+
           '<button class="chip" id="addSet">+ Set</button>'+
-          '<button class="chip" id="delSet"'+(e.sets.length<=1?' disabled':'')+'>− Set</button>'+
+          '<button class="chip" id="delSet"'+(workSets(e).length<=1?' disabled':'')+'>− Set</button>'+
           '<button class="chip" id="copySet">Repeat last</button>'+
         '</div>'+
       '</div>'+
@@ -1326,18 +1350,29 @@ function renderLift(dir){
   box.addEventListener('focusin',ev=>{ if(ev.target.tagName==='INPUT') ev.target.select(); });
 
   $('addSet').onclick=()=>{ e.sets.push({w:'',r:''}); buzz(10); save(); renderLift(0); };
-  $('delSet').onclick=()=>{ if(e.sets.length>1){ e.sets.pop(); buzz(10); save(); renderLift(0); } };
+  $('delSet').onclick=()=>{
+    for(let i=e.sets.length-1;i>=0;i--){
+      if(!isWarm(e.sets[i])){ if(workSets(e).length>1) e.sets.splice(i,1); break; }
+    }
+    buzz(10); save(); renderLift(0);
+  };
+  /* Fills the NEXT empty working set only. Filling every row at once was
+     wrong: it claims sets you have not done yet. */
   $('copySet').onclick=()=>{
-    const last=doneSets(e).slice(-1)[0];
-    if(!last){ toast('Log one set first'); return; }
-    e.sets.forEach(s=>{ if(!setDone(s)){ s.w=last.w; s.r=last.r; } });
-    buzz(14); save(); renderLift(0); toast('Sets filled');
+    const last=doneSets(e).slice(-1)[0] || allDone(e).slice(-1)[0];
+    if(!last){ toast('Log a set first'); return; }
+    const next=e.sets.filter(x=>!isWarm(x)).filter(x=>!setDone(x))[0];
+    if(!next){ toast('All sets logged'); return; }
+    next.w=last.w; next.r=last.r; e.t=Date.now();
+    buzz(14); save(); renderLift(0);
   };
 
   const bt=$('btnTarget');
   if(bt) bt.onclick=()=>{
-    e.sets.forEach(s=>{ if(!setDone(s)){ s.w=+bt.dataset.wt; s.r=+bt.dataset.reps; } });
-    buzz(14); save(); renderLift(0); toast('Target loaded');
+    const next=e.sets.filter(x=>!isWarm(x)).filter(x=>!setDone(x))[0];
+    if(!next){ toast('All sets logged'); return; }
+    next.w=+bt.dataset.wt; next.r=+bt.dataset.reps; e.t=Date.now();
+    buzz(14); save(); renderLift(0);
   };
 
   $('inN').oninput=ev=>{ e.note=ev.target.value; e.t=Date.now(); save(); };
@@ -1742,7 +1777,7 @@ function guideHTML(){
 function wireProgram(){
   document.querySelectorAll('[data-plan]').forEach(b=>{
     b.onclick=()=>{
-      S.pid=b.dataset.plan;
+      S.pid=b.dataset.plan; S.planChosen=true;
       S.week=1; S.idx=0; S.day=days()[0].id; S.editDay=days()[0].id;
       buzz(14); save(); renderAll(); window.scrollTo({top:0});
       toast('Now on '+preset().name);
@@ -2291,7 +2326,9 @@ function showGate(mode){
         if(error) throw error;
         sess=data.session;
       }
-      hideGate(); await pull(); toast(mode==='up'?'Account created':'Signed in');
+      hideGate(); await pull();
+      toast(mode==='up'?'Account created':'Signed in');
+      if(needsChooser()) showChooser();
     }catch(e){
       btn.textContent=label;
       const m=(e&&e.message)||'';
@@ -2302,13 +2339,60 @@ function showGate(mode){
   };
   $('gEmail').focus();
 }
+
+/* ---- first run: pick a plan ----
+   Nothing chose a plan for anyone before this, so everybody silently
+   landed on Heavy Rotation. Ask once, then never again. */
+function showChooser(){
+  const g=$('gate'); if(!g) return;
+  g.classList.add('on');
+  g.innerHTML='<div class="gate-in">'+
+    '<div class="gate-ring"></div>'+
+    '<div class="lbl">'+esc(APP_EYEBROW)+'</div>'+
+    '<h1 class="display" style="margin:12px 0 0">Pick&nbsp;one</h1>'+
+    '<p class="gate-lede">Twelve weeks either way. You can switch later in Program, and each plan keeps its own log.</p>'+
+    Object.keys(PRESETS).map(function(id){
+      var pr=PRESETS[id];
+      return '<button class="pick" data-pick="'+id+'">'+
+        '<div class="plan-own">'+esc(pr.owner)+'</div>'+
+        '<div class="plan-name">'+esc(pr.name)+'</div>'+
+        '<div class="plan-tag">'+esc(pr.tag)+'</div>'+
+        '<div class="plan-meta">'+pr.days.length+' days · '+
+          pr.days.reduce(function(a,d){return a+d.exercises.length;},0)+' lifts</div>'+
+      '</button>';
+    }).join('')+
+    '</div>';
+  g.querySelectorAll('[data-pick]').forEach(function(b){
+    b.onclick=function(){
+      S.pid=b.dataset.pick;
+      S.planChosen=true;
+      S.week=1; S.idx=0; S.day=days()[0].id; S.editDay=days()[0].id;
+      buzz(14); save(); hideGate(); renderAll(); window.scrollTo({top:0});
+      toast(preset().name);
+    };
+  });
+}
+function needsChooser(){
+  if(S.planChosen) return false;
+  /* somebody already training gets left alone */
+  var logged=0;
+  Object.keys(S.logs||{}).forEach(function(pid){
+    var L=S.logs[pid]||{};
+    Object.keys(L).forEach(function(w){ Object.keys(L[w]||{}).forEach(function(d){
+      Object.keys(L[w][d]||{}).forEach(function(x){ logged+=allDone(L[w][d][x]).length; });
+    });});
+  });
+  if(logged){ S.planChosen=true; save(); return false; }
+  return true;
+}
+
 function hideGate(){ const g=$('gate'); if(g){ g.classList.remove('on'); g.innerHTML=''; } }
 
 async function startAuth(){
   if(!initSupa()){
     /* no keys, or the CDN did not load. Run local-only rather than locking
        anyone out of their own log. */
-    syncState='off'; renderAll(); return;
+    syncState='off'; renderAll(); if(needsChooser()) showChooser(); return;
   }
   try{
     const {data}=await sb.auth.getSession();
@@ -2320,7 +2404,7 @@ async function startAuth(){
     if(!sess){ syncState='off'; showGate('in'); }
   });
 
-  if(sess){ hideGate(); renderAll(); await pull(); }
+  if(sess){ hideGate(); renderAll(); await pull(); if(needsChooser()) showChooser(); }
   else { renderAll(); showGate('in'); }
 }
 async function signOut(){
