@@ -54,15 +54,25 @@
                rest clock runs the dock becomes the timer (+30, ring,
                Next still reachable).
      .pad      in-app keypad. Set inputs are inputmode="none", so iOS
-               never shows its keyboard; the pad has ±increments, Last,
-               Call, Next field and Log set. Layout never jumps.
+               never shows its keyboard. Digits sit in phone order (the
+               iOS number pad, 1-2-3 on top), and the fourth column is
+               two tall keys: Done / Reps → and Repeat. No steppers, no
+               Log key: a set logs itself (see DATA). Layout never jumps.
 
    DATA
      S.logs[planId][week][dayId][exId] = {sets:[{w,r,p?,warm?},…], rpe, note, t}
      A set counts (doneSets) when it has weight and reps AND no `p` flag.
-     `p:1` = filled but not yet logged (pending). Logging a set (the
-     check, or Log set on the pad) deletes `p`, fires the animation and
-     the rest clock. Old data has no `p`, so it all counts, unchanged.
+     `p:1` = filled but not yet logged (pending). Pending only lasts while
+     the row is being typed into: the moment you leave a filled row (Done
+     on the pad, another row, closing the pad, Last / Call / Repeat / Use)
+     commitRow deletes `p`, fires the animation and the rest clock, once.
+     Correcting a logged set never re-fires it (CUR.rowWasDone). The check
+     on the row is a status light; tapping it un-logs, for a mistake.
+     Old data has no `p`, so it all counts, unchanged.
+     `x` on an entry is its exercise id, so scoring can find the lift.
+     ex.assist = assisted machine (dips, pull-ups): the logged number is
+     the help, scored as S.bw (bodyweight, Program > Data) minus it, so
+     every screen reads less as progress without special cases.
      S.programs[planId] = that plan, after any edits. PRESETS holds the
      originals. Logs are per plan, so plans never collide.
      Ids on days and exercises are permanent. Renaming or reordering in
@@ -98,7 +108,7 @@
   --nav-h:60px;
   --bar-h:56px;
   --dock-h:72px;
-  --pad-h:318px;
+  --pad-h:276px;
   --ease:cubic-bezier(.2,.8,.2,1);
   --snap:cubic-bezier(.3,1.4,.4,1);
 }
@@ -302,15 +312,14 @@ span.ghost{border-color:transparent;color:var(--faint);display:grid;place-items:
 .ck:active{transform:scale(.92)}
 .ck svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round}
 .ck svg path{stroke-dasharray:26;stroke-dashoffset:26;transition:stroke-dashoffset .32s var(--ease) .05s}
-.setrow.pend .ck{border-color:var(--lime);color:var(--lime);animation:invite 1.1s ease-in-out 2}
-.setrow.pend .ck svg path{stroke-dashoffset:0;opacity:.55}
+.setrow.pend .ck{border-color:rgba(223,255,0,.45);color:var(--lime)}
+.setrow.pend .ck svg path{stroke-dashoffset:0;opacity:.35}
 .setrow.done .ck{background:var(--lime);border-color:var(--lime);color:var(--ink)}
 .setrow.done .ck svg path{stroke-dashoffset:0;opacity:1}
 .setrow.just{animation:rowflash .7s var(--ease)}
 .setrow.next input{box-shadow:inset 0 0 0 1px rgba(223,255,0,.38)}
 .setrow.shake input.bad{animation:shake .4s;border-color:var(--orange)}
 @keyframes rowflash{0%{background:rgba(223,255,0,.2)}100%{background:transparent}}
-@keyframes invite{0%,100%{box-shadow:0 0 0 0 rgba(223,255,0,0)}50%{box-shadow:0 0 0 6px rgba(223,255,0,.22)}}
 @keyframes shake{0%,100%{transform:none}20%{transform:translateX(-5px)}40%{transform:translateX(5px)}60%{transform:translateX(-3px)}80%{transform:translateX(3px)}}
 .setrow.warm .setno{color:var(--violet)}
 .setrow.warm input{border-color:rgba(185,150,255,.28);color:var(--dim);font-size:16px}
@@ -370,7 +379,9 @@ span.ghost{border-color:transparent;color:var(--faint);display:grid;place-items:
   flex-direction:column;gap:6px;padding:8px var(--pad);background:rgba(11,11,11,.97);
   border-top:1px solid var(--rule);transform:translateY(0);transition:transform .28s var(--ease)}
 .dock.on{display:flex}
-body.padon .dock{transform:translateY(calc(100% + var(--nav-h) + var(--safe-b) + 8px))}
+/* the dock stays put under the pad (z 40 under 45). The pad is a keyboard:
+   rising it covers the dock, dropping it uncovers it, like iOS. Sliding
+   the dock away too made it pop in late, out of step with the pad. */
 .dock-sub{display:none;font-family:'Martian Mono',monospace;font-size:10px;font-weight:500;letter-spacing:.08em;
   text-transform:uppercase;color:var(--dim);text-align:center;min-height:14px;
   white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -426,19 +437,25 @@ body.timing .pad-time{display:flex}
 .dock.over ~ .pad .pad-time,body.over .pad-time{color:var(--orange);border-color:rgba(255,90,47,.4)}
 .pad-x{width:36px;height:36px;border:1px solid var(--rule-2);display:grid;place-items:center;color:var(--dim)}
 .pad-x svg{width:14px;height:14px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round}
-.pad-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}
-.pk{height:46px;background:var(--ink);border:1px solid var(--rule-2);font-family:'Martian Mono',monospace;
-  font-size:20px;font-weight:500;color:var(--paper);transition:background .08s,transform .08s;display:grid;place-items:center}
+/* digits in phone order (1-2-3 on top, like the iOS number pad); the fourth
+   column is two tall keys, Done / Reps → on top and Repeat below, so the
+   key you press most sits under the thumb */
+.pad-grid{display:grid;grid-template-columns:1fr 1fr 1fr 1.18fr;grid-auto-rows:48px;gap:6px}
+.pk{background:var(--ink);border:1px solid var(--rule-2);font-family:'Martian Mono',monospace;
+  font-size:21px;font-weight:500;color:var(--paper);transition:background .08s,transform .08s;display:grid;place-items:center}
 .pk:active{background:var(--ink-4);transform:scale(.95)}
-.pk.side{font-size:12px;font-weight:600;color:var(--lime);border-color:rgba(223,255,0,.3)}
-.pk.side:active{background:rgba(223,255,0,.12)}
+.pk.blank{background:transparent;border-color:transparent;pointer-events:none}
 .pk svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
-.pad-act{display:grid;grid-template-columns:1fr 1.3fr;gap:6px;margin-top:6px}
-.pad-act button{height:48px;border:2px solid var(--rule-2);font-family:'Martian Mono',monospace;font-size:10px;
-  font-weight:600;letter-spacing:.08em;text-transform:uppercase;color:var(--dim);display:flex;align-items:center;justify-content:center;gap:8px;transition:transform .1s}
-.pad-act button:active{transform:scale(.97)}
-.pad-act .primary{background:var(--lime);border-color:var(--lime);color:var(--ink)}
-.pad-act .primary svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2.6;stroke-linecap:round;stroke-linejoin:round}
+.pk-next,.pk-rep{font-size:10px;font-weight:600;letter-spacing:.08em;text-transform:uppercase;line-height:1.35;
+  display:flex;flex-direction:column;align-items:center;justify-content:center;gap:5px;padding:0 4px;text-align:center;
+  transition:background .12s,color .12s,border-color .12s,transform .1s}
+.pk-next{grid-column:4;grid-row:1/3;background:var(--lime);border:2px solid var(--lime);color:var(--ink)}
+.pk-next:active{background:#CBEA00;border-color:#CBEA00;transform:scale(.97)}
+.pk-next svg{width:20px;height:20px;stroke-width:2.6}
+.pk-rep{grid-column:4;grid-row:3/5;color:var(--lime);border-color:rgba(223,255,0,.35)}
+.pk-rep i{font-style:normal;font-size:13px;letter-spacing:-.02em;text-transform:none;color:var(--paper);font-weight:600}
+.pk-rep:active{background:rgba(223,255,0,.12);transform:scale(.97)}
+.pk-rep:disabled{opacity:.32;pointer-events:none}
 
 /* ---- sign in gate ---- */
 .gate{position:fixed;inset:0;z-index:90;background:var(--ink);display:none;
@@ -603,6 +620,9 @@ body.timing .pad-time{display:flex}
 .srow .lab{flex:1}
 .srow .lab b{display:block;font-size:15px;font-weight:600}
 .srow .lab i{display:block;font-style:normal;font-size:13px;color:var(--faint);margin-top:3px}
+.bwin{width:88px;height:44px;background:var(--ink);border:1px solid var(--rule-2);color:var(--paper);text-align:center;
+  font-family:'Martian Mono',monospace;font-size:16px;border-radius:0;-webkit-appearance:none}
+.bwin:focus{outline:none;border-color:var(--lime)}
 .segsm{display:flex;border:1px solid var(--rule-2);overflow:hidden}
 .segsm button{height:44px;padding:0 13px;font-family:'Martian Mono',monospace;font-size:10px;color:var(--dim)}
 .segsm button[aria-pressed="true"]{background:var(--lime);color:var(--ink);font-weight:600}
@@ -667,28 +687,29 @@ body.timing .pad-time{display:flex}
 .p-stat .v{font-family:'Archivo',sans-serif;font-weight:900;font-stretch:111%;font-size:30px;line-height:1;letter-spacing:-.05em}
 .p-stat .k{font-family:'Martian Mono',monospace;font-size:9.5px;letter-spacing:.08em;text-transform:uppercase;color:var(--paper-dim);margin-top:7px;display:block;line-height:1.4}
 .p-rows{padding-top:4px}
-.p-row{display:grid;grid-template-columns:1fr auto 52px;gap:10px;align-items:baseline;padding:10px 0;
+.p-row{display:grid;grid-template-columns:minmax(0,1fr) auto 52px;gap:10px;align-items:baseline;padding:10px 0;
   border-bottom:1px dotted rgba(11,11,11,.35);font-family:'Martian Mono',monospace;font-size:11.5px;
   opacity:0;transform:translateY(6px);animation:rowin .4s var(--ease) forwards}
 .p-row:last-child{border-bottom:0}
-.p-row .nm{font-family:'Archivo',sans-serif;font-size:13.5px;font-weight:600;min-width:0;display:flex;align-items:baseline;gap:7px}
-.p-row .nm span{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.p-row .nm em{flex:0 0 auto;font-family:'Martian Mono',monospace;font-style:normal;font-size:9px;font-weight:600;letter-spacing:.08em;
-  text-transform:uppercase;border:1px solid var(--ink);padding:2px 5px}
+.p-row .nm{font-family:'Archivo',sans-serif;font-size:13.5px;font-weight:600;min-width:0;line-height:1.25;overflow-wrap:anywhere}
 .p-row .sc{color:var(--paper-dim);white-space:nowrap}
-.p-row .dt{text-align:right;color:var(--paper-dim)}
+.p-row .dt{text-align:right;color:var(--paper-dim);display:flex;flex-direction:column;align-items:flex-end;gap:4px}
 .p-row .dt.up{color:var(--ink);font-weight:700}
+.p-row .dt em{font-family:'Martian Mono',monospace;font-style:normal;font-size:8px;font-weight:600;letter-spacing:.1em;
+  text-transform:uppercase;color:var(--ink);border:1px solid var(--ink);padding:1px 4px;line-height:1.4}
 .p-tot{display:flex;justify-content:space-between;gap:10px;padding:13px 0 8px;border-top:2px solid var(--ink);margin-top:6px;
   font-family:'Martian Mono',monospace;font-size:11px;font-weight:600;letter-spacing:.08em;text-transform:uppercase}
-.p-sig{font-family:'Instrument Serif',Georgia,serif;font-style:italic;font-size:16px;color:var(--paper-dim);text-align:center;padding:10px 0 14px}
-.p-stamp{position:absolute;right:16px;top:84px;border:2px solid var(--phase);color:var(--phase);
+.p-sig{font-family:'Instrument Serif',Georgia,serif;font-style:italic;font-size:16px;color:var(--paper-dim);text-align:left;padding:12px 110px 16px 0;min-height:48px}
+.p-stamp{position:absolute;right:16px;bottom:14px;border:2px solid var(--phase);color:var(--phase);
   font-family:'Martian Mono',monospace;font-size:9.5px;font-weight:600;letter-spacing:.12em;text-transform:uppercase;
-  padding:6px 8px;transform:rotate(-7deg);opacity:0;animation:stamp .4s var(--snap) 1.25s forwards}
+  padding:6px 8px;transform:rotate(-7deg);opacity:0;animation:stamp .4s var(--snap) 1.25s forwards;white-space:nowrap}
 @keyframes stamp{0%{opacity:0;transform:rotate(-7deg) scale(1.6)}100%{opacity:.9;transform:rotate(-7deg) scale(1)}}
 .tear{height:12px;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='12' viewBox='0 0 14 12'%3E%3Cpath d='M0 0h14L7 12z' fill='%23F2EEE5'/%3E%3C/svg%3E") repeat-x;background-size:14px 12px}
-.sumfoot{display:grid;grid-template-columns:1fr 1fr 1.3fr;gap:8px;margin-top:26px;opacity:0;animation:rowin .4s var(--ease) 1.1s forwards}
+.sumfoot{display:grid;grid-template-columns:1fr 1fr 1.5fr;gap:8px;margin-top:26px;opacity:0;animation:rowin .4s var(--ease) 1.1s forwards}
 .sumfoot button{height:56px;border:2px solid var(--rule-2);font-family:'Martian Mono',monospace;font-size:10px;font-weight:600;letter-spacing:.08em;text-transform:uppercase;color:var(--dim)}
-.sumfoot button.primary{background:var(--lime);border-color:var(--lime);color:var(--ink)}
+.sumfoot button.primary{background:var(--lime);border-color:var(--lime);color:var(--ink);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;line-height:1.2;padding:0 8px}
+.sumfoot button.primary .k{font-size:8.5px;letter-spacing:.14em;opacity:.72}
+.sumfoot button.primary .v{font-size:11px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
 
 .toast{position:fixed;left:50%;bottom:calc(var(--nav-h) + var(--safe-b) + 20px);
   transform:translate(-50%,10px);background:var(--paper);color:var(--ink);
@@ -771,16 +792,11 @@ body.padon .toast{bottom:calc(var(--nav-h) + var(--safe-b) + var(--pad-h) + 16px
 <div class="pad" id="pad" role="group" aria-label="Keypad">
   <div class="pad-top">
     <span class="pad-lbl" id="padLbl">Set 1 · Weight</span>
-    <button class="pad-fill" id="padLast" hidden></button>
     <button class="pad-fill" id="padCall" hidden></button>
     <span class="pad-time" id="padTime">0:00</span>
     <button class="pad-x" id="padX" aria-label="Close keypad"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
   </div>
   <div class="pad-grid" id="padGrid"></div>
-  <div class="pad-act">
-    <button id="padNext">Next field →</button>
-    <button class="primary" id="padLog"><svg viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7"/></svg>Log set</button>
-  </div>
 </div>
 
 <nav class="tabs" id="tabs"></nav>
@@ -957,9 +973,9 @@ const BOOTY_BUSTER = {
     '<h3>Logging a set</h3>'+
     '<ul>'+
     '<li>Every set gets its own row. The greyed number in each box is what you did on that set last time. Tap the dashed <strong>Last</strong> box to fill the row with it.</li>'+
-    '<li><strong>Log set</strong> on the keypad, or the check on the row, is what counts the set and starts the rest clock.</li>'+
+    '<li>A set logs itself once it has weight and reps and you move on: <strong>Done</strong> on the keypad, another row, or closing the keypad. That is what starts the rest clock. The check on the row lights up to show it counted; tap it to un-log a mistake.</li>'+
     '<li>On single leg work, log the weight and the reps for one leg.</li>'+
-    '<li><strong>Repeat last</strong> fills the next empty row with your last set. <strong>Use</strong> next to the call fills it with the suggested numbers.</li>'+
+    '<li><strong>Repeat</strong>, on the keypad or under the rows, logs the set you just did again. <strong>Use</strong> next to the call logs the suggested numbers.</li>'+
     '</ul>'+
 
     '<h3>The readout</h3>'+
@@ -1062,6 +1078,7 @@ function entry(week,dayId,exId,make){
   if(!L[week][dayId][exId]){ if(!make) return null; L[week][dayId][exId]={sets:[],rpe:null,note:''}; }
   const e=L[week][dayId][exId];
   if(!e.sets) e.sets=[];
+  if(!e.x) e.x=exId;   /* so scoring can look up the lift (assisted or not) */
   return e;
 }
 /* `p` = filled but not logged yet. The check (or Log set on the pad) removes it. */
@@ -1085,12 +1102,32 @@ function ensureSets(e,n){
   const want = e.n || n;
   for(let i=workSets(e).length;i<want;i++) e.sets.push({w:'',r:''});
 }
+/* ASSISTED LIFTS. On an assisted dip or pull-up machine the number you
+   log is the help, so less is better. Rather than teach every screen to
+   read backwards, the score is the effective load: bodyweight minus the
+   assistance. e1RM, lb moved, the gauge, the heatmap, Best yet, the
+   receipt and Trends all then read the right way with no change. Without
+   a bodyweight in Program > Data a placeholder keeps the direction right
+   but the numbers are only relative. */
+const BW_FALLBACK=180;
+function exById(id){
+  const P=prog(); if(!P) return null;
+  for(const d of P.days){ for(const x of d.exercises){ if(x.id===id) return x; } }
+  return null;
+}
+function isAssistE(e){ if(!e||!e.x) return false; const x=exById(e.x); return !!(x&&x.assist); }
+function bodyweight(){ return (+S.bw>0)?+S.bw:BW_FALLBACK; }
+function effLoad(e,w){ return isAssistE(e)?Math.max(0,bodyweight()-(+w||0)):(+w||0); }
 function bestSet(e){
   let b=null;
-  doneSets(e).forEach(s=>{ const v=e1rm(+s.w,+s.r); if(!b||v>b.est) b={est:v,w:+s.w,r:+s.r}; });
+  doneSets(e).forEach(s=>{ const v=e1rm(effLoad(e,s.w),+s.r); if(!b||v>b.est) b={est:v,w:+s.w,r:+s.r}; });
   return b;
 }
-function tonnage(e){ let t=0; doneSets(e).forEach(s=>t+=(+s.w)*(+s.r)); return t; }
+function tonnage(e){ let t=0; doneSets(e).forEach(s=>t+=effLoad(e,s.w)*(+s.r)); return t; }
+/* move a logged number by a step, or scale it, in the direction that is
+   progress for this lift. Assisted: the stack comes down, never below 0. */
+function stepW(ex,w,d){ return ex.assist ? r1(Math.max(0,w-d)) : r1(w+d); }
+function scaleW(ex,w,f){ if(!ex.assist) return loadable(w*f); const bw=bodyweight(); return loadable(Math.max(0,bw-(bw-w)*f)); }
 
 function prevEntry(dayId,exId,week){
   for(let w=week-1;w>=1;w--){
@@ -1174,7 +1211,7 @@ function readout(dayId, ex, week){
     return {tone:'deload', last:p,
       head:'Deload. Leave it in the tank.',
       why:'Cut to '+dlSets+' sets and keep every one at RPE 6 or under. This week is the one that turns the last three into progress.',
-      action: b ? {wt:loadable(b.w*0.9), reps:rng?rng.low:b.r} : null};
+      action: b ? {wt:scaleW(ex,b.w,0.9), reps:rng?rng.low:b.r} : null};
   }
 
   if(!p){
@@ -1194,7 +1231,8 @@ function readout(dayId, ex, week){
   const rpe   = p.e.rpe;
   const note  = (p.e.note||'').trim();
   const hard  = NOTE_HARD.test(note), soft = NOTE_SOFT.test(note), good = NOTE_GOOD.test(note);
-  const inc   = increment(best.w, ex);
+  const A     = !!ex.assist;
+  const inc   = increment(effLoad(p.e,best.w), ex);
 
   /* stalled: the last two logged weeks both missed the bottom of the range */
   let stalled=false;
@@ -1206,9 +1244,9 @@ function readout(dayId, ex, week){
 
   const hold = {wt:best.w, reps:Math.min(rng?rng.high:best.r, best.r)};
   const repUp = {wt:best.w, reps:Math.max(rng?rng.low:best.r, best.r+1)};
-  const loadUp = {wt:r1(best.w+inc), reps:rng?rng.low:best.r};
-  const loadUpBig = {wt:r1(best.w+inc*2), reps:rng?rng.low:best.r};
-  const backOff = {wt:loadable(best.w*0.92), reps:rng?rng.low:best.r};
+  const loadUp = {wt:stepW(ex,best.w,inc), reps:rng?rng.low:best.r};
+  const loadUpBig = {wt:stepW(ex,best.w,inc*2), reps:rng?rng.low:best.r};
+  const backOff = {wt:scaleW(ex,best.w,0.92), reps:rng?rng.low:best.r};
 
   /* 1. your own note outranks the numbers */
   if(hard) return {tone:'flag', last:p,
@@ -1219,7 +1257,7 @@ function readout(dayId, ex, week){
   /* 2. two weeks under the range is a stall, not bad luck */
   if(stalled) return {tone:'back', last:p,
     head:'Back off and rebuild.',
-    why:'You have missed the bottom of '+ex.reps+' two logged weeks running. Drop about 8 percent, earn the reps back, and you will pass this weight inside a month.',
+    why:'You have missed the bottom of '+ex.reps+' two logged weeks running. '+(A?'Put a little assistance back on, earn the reps, and you will pass this inside a month.':'Drop about 8 percent, earn the reps back, and you will pass this weight inside a month.'),
     action:backOff};
 
   /* 3. RPE says the load was already past what the week calls for */
@@ -1238,14 +1276,15 @@ function readout(dayId, ex, week){
   if(allTop && (!rpe || rpe<=tgtRpe)){
     const big = rpe && rpe<=tgtRpe-1;
     return {tone:'up', last:p,
-      head:'Add weight.',
-      why:'Every set hit '+rng.high+' reps'+(rpe?' at RPE '+rpe:'')+', which is the top of the range. Go up '+(big?inc*2:inc)+
-        ' pounds and drop back to '+rng.low+'. Reps going down here is progress, not a step back.',
+      head:A?'Take assistance off.':'Add weight.',
+      why:'Every set hit '+rng.high+' reps'+(rpe?' at RPE '+rpe:'')+', which is the top of the range. '+
+        (A?'Take '+(big?inc*2:inc)+' pounds off the stack':'Go up '+(big?inc*2:inc)+' pounds')+
+        ' and drop back to '+rng.low+'. Reps going down here is progress, not a step back.',
       action: big?loadUpBig:loadUp};
   }
   if(allTop) return {tone:'up', last:p,
-    head:'Add weight, expect fewer reps.',
-    why:'You topped the range but it cost you'+(rpe?' at RPE '+rpe:'')+'. Take the '+inc+' pound jump anyway and rebuild from '+rng.low+'.',
+    head:A?'Less assistance, expect fewer reps.':'Add weight, expect fewer reps.',
+    why:'You topped the range but it cost you'+(rpe?' at RPE '+rpe:'')+'. '+(A?'Take '+inc+' pounds off the stack anyway':'Take the '+inc+' pound jump anyway')+' and rebuild from '+rng.low+'.',
     action:loadUp};
 
   /* 6. sets falling apart is a fatigue problem, not a load problem */
@@ -1257,7 +1296,7 @@ function readout(dayId, ex, week){
   /* 7. left too much on the table */
   if(rpe && rpe<=tgtRpe-2) return {tone:'up', last:p,
     head:'Jump it.',
-    why:'RPE '+rpe+' against a target of '+tgtRpe+' means you left two or three reps unused. Go up '+inc+' pounds rather than grinding out another easy week.',
+    why:'RPE '+rpe+' against a target of '+tgtRpe+' means you left two or three reps unused. '+(A?'Take '+inc+' pounds off the stack':'Go up '+inc+' pounds')+' rather than grinding out another easy week.',
     action:loadUp};
 
   /* 8. the normal week */
@@ -1265,7 +1304,7 @@ function readout(dayId, ex, week){
     head:'Same weight, one more rep.',
     why:'You are inside the range at '+best.w+(rpe?' and RPE '+rpe+' is where it should be':'')+
       (good?'. Your note said it moved well, so there is a rep in there':'')+
-      '. Add one rep per set. Once every set hits '+(rng?rng.high:'the top')+', the weight goes up.',
+      '. Add one rep per set. Once every set hits '+(rng?rng.high:'the top')+', '+(A?'the assistance comes down.':'the weight goes up.'),
     action:repUp};
 }
 
@@ -1520,7 +1559,7 @@ function renderLift(dir){
   const rd=readout(S.day,ex,S.week);
   const pb=isPB(S.day,ex.id,S.week);
   const prevSets=prev?doneSets(prev.e):[];
-  CUR={ex,e,prev,rd,d,prevSets};
+  CUR={ex,e,prev,rd,d,prevSets,rowWasDone:{}};
 
   let wi=0;
   const setRows=e.sets.map((s,i)=>{
@@ -1532,7 +1571,7 @@ function renderLift(dir){
     return '<div class="'+cls+'" data-row="'+i+'">'+
       '<span class="setno">'+label+'</span>'+
       '<input inputmode="none" autocomplete="off" data-f="w" data-i="'+i+'" value="'+val(s.w)+
-        '" placeholder="'+(ps?ps.w:'—')+'" aria-label="'+nm+' weight">'+
+        '" placeholder="'+(ps?ps.w:'—')+'" aria-label="'+nm+(ex.assist?' assistance':' weight')+'">'+
       '<input inputmode="none" autocomplete="off" data-f="r" data-i="'+i+'" value="'+val(s.r)+
         '" placeholder="'+(ps?ps.r:'—')+'" aria-label="'+nm+' reps">'+
       (warm ? '<span class="ghost">warm</span>'
@@ -1559,7 +1598,7 @@ function renderLift(dir){
       (rd.action?'<button class="use" id="btnTarget" data-wt="'+rd.action.wt+'" data-reps="'+rd.action.reps+'" aria-label="Fill the next set with the call">Use</button>':'')+
     '</div>'+
     '<div class="callx" id="callx"><div class="callx-in">'+
-      '<p class="call-why">'+esc(rd.why)+'</p>'+
+      '<p class="call-why">'+esc(rd.why+(ex.assist&&!(+S.bw>0)?' Add your bodyweight under Program › Data and this lift gets a real 1RM.':''))+'</p>'+
       (prev?'<div class="read-last"><div class="read-lbl">Last time / week '+pad2(prev.week)+'</div>'+
         '<div class="read-sets">'+prevSets.map(s=>'<span class="rset">'+s.w+'<i>×'+s.r+'</i></span>').join('')+
         (prev.e.rpe?'<span class="rrpe">RPE '+prev.e.rpe+'</span>':'')+'</div>'+
@@ -1575,7 +1614,7 @@ function renderLift(dir){
     '</div>'+
 
     '<div class="setcard" id="setcard">'+
-      '<div class="sethead"><span>Set</span><span>Weight</span><span>Reps</span><span>Last</span><span></span></div>'+
+      '<div class="sethead"><span>Set</span><span>'+(ex.assist?'Assist':'Weight')+'</span><span>Reps</span><span>Last</span><span></span></div>'+
       '<div id="setBox">'+setRows+'</div>'+
       '<div class="setctl">'+
         '<button class="chip" id="addSet">+ Set</button>'+
@@ -1627,7 +1666,7 @@ function renderLift(dir){
   });
   box.addEventListener('click',ev=>{
     const g=ev.target.closest('[data-ghost]');
-    if(g){ const i=+g.dataset.ghost, ps=CUR.prevSets[workIndex(i)]; if(ps){ fillRow(i,ps.w,ps.r); buzz(10); } return; }
+    if(g){ const i=+g.dataset.ghost, ps=CUR.prevSets[workIndex(i)]; if(ps){ fillRow(i,ps.w,ps.r,true); buzz(10); } return; }
     const c=ev.target.closest('[data-ck]');
     if(c){ const i=+c.dataset.ck; if(setDone(e.sets[i])) uncommitRow(i); else commitRow(i); }
   });
@@ -1643,19 +1682,14 @@ function renderLift(dir){
     e.n=workSets(e).length;
     buzz(10); save(); renderLift(0);
   };
-  /* Fills the NEXT empty working set only. Filling every row at once was
-     wrong: it claims sets you have not done yet. */
-  $('copySet').onclick=()=>{
-    const last=doneSets(e).slice(-1)[0] || allDone(e).slice(-1)[0] || workSets(e).filter(filled).slice(-1)[0];
-    if(!last){ toast('Log a set first'); return; }
-    const i=nextOpenRow(-1); if(i==null){ toast('All sets logged'); return; }
-    fillRow(i,last.w,last.r); buzz(12);
-  };
+  /* Fills and logs the NEXT open working set only. Filling every row at
+     once was wrong: it claims sets you have not done yet. */
+  $('copySet').onclick=()=>repeatLast(false);
   const bt=$('btnTarget');
   if(bt) bt.onclick=()=>{
-    const i=nextOpenRow(-1); if(i==null){ toast('All sets logged'); return; }
-    fillRow(i,+bt.dataset.wt,+bt.dataset.reps); buzz(12);
-    toast('Set '+workNo(i)+' filled. Tap the check when it is done.');
+    const i=nextOpenRow(-1); if(i==null){ toast('All sets logged'); buzz(6); return; }
+    fillRow(i,+bt.dataset.wt,+bt.dataset.reps,true); buzz(12);
+    toast('Set '+pad2(workNo(i))+' logged · '+bt.dataset.wt+' × '+bt.dataset.reps);
   };
 
   const ht=$('histT');
@@ -1686,38 +1720,52 @@ function markNext(){
   const sets=CUR.e.sets;
   for(let k=0;k<sets.length;k++){ if(!isWarm(sets[k])&&!setDone(sets[k])){ const r=rowEl(k); if(r) r.classList.add('next'); return; } }
 }
+/* Typing. A row that was already logged when you tapped into it is being
+   corrected: the numbers change and nothing re-fires. A fresh row goes
+   pending as soon as it has both numbers, and commits when you leave it. */
 function setField(i,f,str){
   const e=CUR.e, s=e.sets[i]; if(!s) return;
-  const wasDone=setDone(s);
+  const wasDone=setDone(s), fixing=!!(CUR.rowWasDone&&CUR.rowWasDone[i]);
   s[f]= str===''?'':(isNaN(parseFloat(str))?'':parseFloat(str));
-  if(!wasDone){ if(filled(s)) s.p=1; else delete s.p; }
+  if(!wasDone&&!fixing){ if(filled(s)) s.p=1; else delete s.p; }
   e.t=Date.now(); save();
   const inp=inputEl(i,f); if(inp&&inp.value!==str) inp.value=str;
   paintRow(i); afterChange();
 }
-function fillRow(i,w,r){
+function flashRow(i){ const row=rowEl(i); if(row){ row.classList.remove('just'); void row.offsetWidth; row.classList.add('just'); } }
+/* Last, Call, Use and Repeat: fill both numbers and log the set right
+   there. On a row that is already logged it is a correction instead. */
+function fillRow(i,w,r,advance){
   const e=CUR.e, s=e.sets[i]; if(!s) return;
   const wasDone=setDone(s);
-  s.w=+w; s.r=+r; if(!wasDone) s.p=1; e.t=Date.now(); save();
+  s.w=+w; s.r=+r; e.t=Date.now();
   const iw=inputEl(i,'w'), ir=inputEl(i,'r');
   if(iw) iw.value=val(s.w); if(ir) ir.value=val(s.r);
-  paintRow(i); afterChange();
-  const row=rowEl(i); if(row){ row.classList.remove('just'); void row.offsetWidth; row.classList.add('just'); }
-  if(PAD.on) paintPad();
+  if(wasDone){ save(); paintRow(i); afterChange(); flashRow(i); if(PAD.on) paintPad(); return; }
+  s.p=1;
+  commitRow(i,advance!==false);
 }
-function commitRow(i){
-  const e=CUR.e, s=e.sets[i]; if(!s) return;
+/* Logs row i: draws the check, flashes, buzzes, starts the rest clock.
+   advance=true is the "I am done with this set" path (Done on the pad,
+   the check, a fill): with the auto clock the pad closes and the dock
+   takes over; otherwise the pad moves to the next open row. advance=false
+   is the leave path (tapped another row, closed the pad): log it and
+   leave the pad where the person is going. */
+function commitRow(i,advance){
+  const e=CUR.e, s=e.sets[i]; if(!s||setDone(s)) return false;
   if(!filled(s)){
     const f=(s.w===''||s.w==null)?'w':'r';
     const inp=inputEl(i,f), row=rowEl(i);
     if(row){ row.classList.add('shake'); if(inp) inp.classList.add('bad'); setTimeout(()=>{ row.classList.remove('shake'); if(inp) inp.classList.remove('bad'); },450); }
     if(inp){ inp.focus(); openPad(i,f); }
-    buzz(6); return;
+    buzz(6); return false;
   }
   const wasPB=isPB(S.day,CUR.ex.id,S.week);
   delete s.p; e.t=Date.now(); save();
+  if(CUR.rowWasDone) CUR.rowWasDone[i]=true;
   const row=rowEl(i);
-  if(row){ row.classList.remove('pend'); row.classList.add('done'); row.classList.remove('just'); void row.offsetWidth; row.classList.add('just'); }
+  if(row){ row.classList.remove('pend'); row.classList.add('done'); }
+  flashRow(i);
   buzz(12);
   afterChange();
   if(!wasPB && isPB(S.day,CUR.ex.id,S.week)){
@@ -1727,14 +1775,35 @@ function commitRow(i){
   }
   const auto=S.timerMode==='auto';
   if(auto) startTimer(restSeconds(CUR.ex.rest),CUR.ex.name);
-  const nxt=nextOpenRow(i);
   markNext();
-  if(PAD.on){ if(nxt!=null&&!auto) focusField(nxt,'w'); else closePad(true); }
+  if(advance!==false&&PAD.on&&PAD.i===i){
+    const nxt=nextOpenRow(i);
+    if(nxt!=null&&!auto) focusField(nxt,'w'); else closePad(true);
+  } else if(PAD.on) paintPad();
+  return true;
 }
+/* the check on a logged row: un-log it, for a mistake */
 function uncommitRow(i){
   const s=CUR.e.sets[i]; if(!s) return;
   s.p=1; CUR.e.t=Date.now(); save(); buzz(8);
+  if(CUR.rowWasDone) CUR.rowWasDone[i]=false;
   paintRow(i); afterChange(); markNext();
+  if(PAD.on) paintPad();
+}
+/* the set you just did, again, in the row you are on (or the next open one) */
+function lastDoneSet(){
+  if(!CUR) return null;
+  return doneSets(CUR.e).slice(-1)[0] || allDone(CUR.e).slice(-1)[0] || null;
+}
+function repeatLast(fromPad){
+  if(!CUR) return;
+  const last=lastDoneSet();
+  if(!last){ toast('Log a set first'); buzz(6); return; }
+  let i=null;
+  if(fromPad&&PAD.on&&PAD.i!=null){ const s=CUR.e.sets[PAD.i]; if(s&&!isWarm(s)&&!setDone(s)) i=PAD.i; }
+  if(i==null) i=nextOpenRow(-1);
+  if(i==null){ toast('All sets logged'); buzz(6); return; }
+  fillRow(i,last.w,last.r,true); buzz(12);
 }
 function afterChange(){
   if(!CUR) return;
@@ -1744,16 +1813,31 @@ function afterChange(){
 }
 
 /* ========================== KEYPAD ===========================
-   Replaces the system keyboard on the set inputs. Numbers, a decimal,
-   backspace, ±increments (weight: 2.5 and 5, reps: 1), Last and Call
-   to fill the whole row, Next field, Log set. The inputs keep focus so
-   the caret and the highlight stay; pointerdown on the pad is cancelled
-   so tapping a key never blurs the field.                             */
-const PAD={on:false,i:null,f:null};
+   Replaces the system keyboard on the set inputs. Digits in phone order
+   (1-2-3 on top, the iOS number pad), a decimal on weight only, backspace
+   (hold to clear), a Call chip that fills the whole row (Last lives on
+   the row itself, the dashed box), and two tall keys: Done / Reps → and
+   Repeat. There is no Log key: leaving a
+   filled row logs it (see commitRow). The first digit typed into a field
+   that already has a number replaces it, as a selected field would. The
+   inputs keep focus so the caret and the highlight stay; pointerdown on
+   the pad is cancelled so tapping a key never blurs the field.        */
+const PAD={on:false,i:null,f:null,fresh:false};
 const BS='<svg viewBox="0 0 24 24"><path d="M21 6H8l-5 6 5 6h13V6z"/><path d="M12 9l6 6M18 9l-6 6"/></svg>';
-function padHeight(){ return $('pad').offsetHeight||parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--pad-h'))||318; }
+const TICK='<svg viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7"/></svg>';
+function padHeight(){ return $('pad').offsetHeight||parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--pad-h'))||276; }
+/* the row under the pad, if it is filled and not yet logged, gets logged */
+function commitCurrent(){
+  if(!CUR||PAD.i==null) return;
+  const s=CUR.e.sets[PAD.i];
+  if(s&&filled(s)&&!setDone(s)) commitRow(PAD.i,false);
+}
 function openPad(i,f){
   if(!CUR) return;
+  const newRow=!PAD.on||PAD.i!==i;
+  if(PAD.on&&PAD.i!=null&&newRow) commitCurrent();
+  if(newRow||PAD.f!==f) PAD.fresh=true;
+  if(newRow&&CUR.rowWasDone) CUR.rowWasDone[i]=setDone(CUR.e.sets[i]);
   PAD.i=i; PAD.f=f;
   if(!PAD.on){ PAD.on=true; document.body.classList.add('padon'); $('pad').classList.add('on'); }
   const inp=inputEl(i,f); if(inp&&document.activeElement!==inp){ try{ inp.focus({preventScroll:true}); }catch(e){ inp.focus(); } }
@@ -1779,7 +1863,8 @@ function focusField(i,f){
 }
 function closePad(silent){
   if(!PAD.on) return;
-  PAD.on=false; document.body.classList.remove('padon'); $('pad').classList.remove('on');
+  commitCurrent();
+  PAD.on=false; PAD.fresh=false; document.body.classList.remove('padon'); $('pad').classList.remove('on');
   const a=document.activeElement; if(a&&a.tagName==='INPUT'&&a.dataset&&a.dataset.f) a.blur();
   if(!silent) buzz(4);
 }
@@ -1787,48 +1872,66 @@ function paintPad(){
   if(!CUR||PAD.i==null) return;
   const s=CUR.e.sets[PAD.i]; if(!s) return;
   const warm=isWarm(s), nm=warm?'Warm-up':'Set '+pad2(workNo(PAD.i));
-  $('padLbl').textContent=(warm?'W':pad2(workNo(PAD.i)))+' '+(PAD.f==='w'?'Weight':'Reps');
-  const ps=warm?null:CUR.prevSets[workIndex(PAD.i)];
-  const L=$('padLast'), C=$('padCall');
-  L.hidden=!ps; if(ps){ L.innerHTML='Last <b>'+ps.w+'×'+ps.r+'</b>'; L.onclick=()=>{ fillRow(PAD.i,ps.w,ps.r); buzz(10); }; }
+  $('padLbl').textContent=(warm?'W':pad2(workNo(PAD.i)))+' '+(PAD.f==='w'?(CUR.ex.assist?'Assist':'Weight'):'Reps');
+  const C=$('padCall');
   const a=CUR.rd.action;
-  C.hidden=!a||warm; if(a&&!warm){ C.innerHTML='Call <b>'+a.wt+'×'+a.reps+'</b>'; C.onclick=()=>{ fillRow(PAD.i,a.wt,a.reps); buzz(10); }; }
-  const side = PAD.f==='w' ? ['-5','+5','-2.5','+2.5'] : ['-1','+1','-2','+2'];
-  const keys=[['7','8','9',side[0]],['4','5','6',side[1]],['1','2','3',side[2]],['.','0','bs',side[3]]];
-  $('padGrid').innerHTML=keys.map(r=>r.map((k,ci)=>{
-    const sideKey=ci===3;
-    if(k==='bs') return '<button class="pk" data-k="bs" aria-label="Delete">'+BS+'</button>';
-    return '<button class="pk'+(sideKey?' side':'')+'" data-k="'+k+'"'+(k==='.'&&PAD.f==='r'?' disabled style="opacity:.3"':'')+'>'+k+'</button>';
-  }).join('')).join('');
-  $('padNext').textContent = PAD.f==='w' ? 'Reps →' : (nextRowFrom(PAD.i)!=null?'Next set →':'Done');
+  C.hidden=!a||warm; if(a&&!warm){ C.innerHTML='Call <b>'+a.wt+'×'+a.reps+'</b>'; C.onclick=()=>{ fillRow(PAD.i,a.wt,a.reps,true); buzz(10); }; }
+  /* the big key says what it does next: move to reps, or close out the set */
+  let nextHTML;
+  if(PAD.f==='w') nextHTML='Reps →';
+  else if(!setDone(s)) nextHTML=TICK+'Done';
+  else nextHTML=nextOpenRow(PAD.i)!=null?'Next set →':'Close';
+  const last=lastDoneSet();
+  const keys=['1','2','3','4','5','6','7','8','9',(PAD.f==='w'?'.':''),'0','bs'];
+  $('padGrid').innerHTML=
+    '<button class="pk pk-next" data-k="next">'+nextHTML+'</button>'+
+    '<button class="pk pk-rep" data-k="rep"'+(last?'':' disabled')+' aria-label="Repeat the set you just did">Repeat<i>'+(last?last.w+'×'+last.r:'—')+'</i></button>'+
+    keys.map(k=>{
+      if(k==='') return '<span class="pk blank" aria-hidden="true"></span>';
+      if(k==='bs') return '<button class="pk" data-k="bs" aria-label="Delete, hold to clear">'+BS+'</button>';
+      return '<button class="pk" data-k="'+k+'">'+k+'</button>';
+    }).join('');
 }
-function nextRowFrom(i){ return i+1<CUR.e.sets.length?i+1:null; }
 function padKey(k){
   if(!CUR||PAD.i==null) return;
   const s=CUR.e.sets[PAD.i]; if(!s) return;
-  const cur=val(s[PAD.f]);
   const inp=inputEl(PAD.i,PAD.f);
-  let v=inp?inp.value:cur;
+  let v=inp?inp.value:val(s[PAD.f]);
   if(k==='bs') v=v.slice(0,-1);
-  else if(k==='.'){ if(PAD.f==='w'&&v.indexOf('.')<0) v=(v||'0')+'.'; }
-  else if(/^[+-]/.test(k)){
-    const ps=isWarm(s)?null:CUR.prevSets[workIndex(PAD.i)];
-    const base = v!==''?parseFloat(v) : (ps? +ps[PAD.f] : (CUR.rd.action? +(PAD.f==='w'?CUR.rd.action.wt:CUR.rd.action.reps) : 0));
-    v=String(r1(Math.max(0,(base||0)+parseFloat(k))));
+  else {
+    if(PAD.fresh) v='';   /* first digit replaces the old number; backspace edits it */
+    if(k==='.'){ if(PAD.f==='w'&&v.indexOf('.')<0) v=(v||'0')+'.'; }
+    else { if(v.replace('.','').length>=5) return; v=(v==='0'?'':v)+k; }
   }
-  else { if(v.replace('.','').length>=5) return; v=(v==='0'?'':v)+k; }
+  PAD.fresh=false;
   setField(PAD.i,PAD.f,v);
   buzz(4);
 }
-$('pad').addEventListener('pointerdown',e=>{ if(e.target.tagName!=='INPUT') e.preventDefault(); });
-$('padGrid').addEventListener('click',e=>{ const b=e.target.closest('[data-k]'); if(b&&!b.disabled) padKey(b.dataset.k); });
-$('padNext').onclick=()=>{
+function padDone(){
   if(!CUR||PAD.i==null) return;
-  if(PAD.f==='w'){ focusField(PAD.i,'r'); buzz(5); return; }
-  const n=nextRowFrom(PAD.i);
+  const i=PAD.i, s=CUR.e.sets[i];
+  if(PAD.f==='w'){ focusField(i,'r'); buzz(5); return; }
+  if(!setDone(s)){ commitRow(i,true); return; }   /* filled: logged. Missing a number: that field shakes. */
+  const n=nextOpenRow(i);
   if(n!=null){ focusField(n,'w'); buzz(5); } else closePad();
-};
-$('padLog').onclick=()=>{ if(CUR&&PAD.i!=null) commitRow(PAD.i); };
+}
+$('pad').addEventListener('pointerdown',e=>{ if(e.target.tagName!=='INPUT') e.preventDefault(); });
+/* hold backspace to clear the field */
+let bsT=null, bsHeld=false;
+$('padGrid').addEventListener('pointerdown',e=>{
+  const b=e.target.closest('[data-k="bs"]'); if(!b) return;
+  bsHeld=false; clearTimeout(bsT);
+  bsT=setTimeout(()=>{ bsHeld=true; if(CUR&&PAD.i!=null){ PAD.fresh=false; setField(PAD.i,PAD.f,''); buzz(8); } },480);
+});
+['pointerup','pointercancel'].forEach(t=>document.addEventListener(t,()=>clearTimeout(bsT),true));
+$('padGrid').addEventListener('click',e=>{
+  const b=e.target.closest('[data-k]'); if(!b||b.disabled) return;
+  const k=b.dataset.k;
+  if(k==='bs'&&bsHeld){ bsHeld=false; return; }
+  if(k==='next') padDone();
+  else if(k==='rep') repeatLast(true);
+  else padKey(k);
+});
 $('padX').onclick=()=>closePad();
 document.addEventListener('pointerdown',e=>{
   if(!PAD.on) return;
@@ -1840,7 +1943,7 @@ document.addEventListener('pointerdown',e=>{
 function paintPlates(ex,e){
   const slot=$('plateSlot'); if(!slot) return;
   const b=bestSet(e)||workSets(e).filter(filled).map(s=>({w:+s.w}))[0];
-  if(!ex.bar||!b){ slot.innerHTML=''; return; }
+  if(!ex.bar||ex.assist||!b){ slot.innerHTML=''; return; }
   const pm=plateMath(b.w,ex.bar);
   slot.innerHTML=(pm&&pm.length)
     ? '<div class="plates"><span class="pl">Per side @ '+b.w+'</span>'+
@@ -2148,6 +2251,7 @@ function editHTML(){
         '<div class="edcell"><label>Rest</label><input type="text" data-ed="rest" data-id="'+ex.id+'" value="'+esc(ex.rest)+'"></div>'+
       '</div><div class="edacts">'+
         '<button class="chip'+(ex.main?' on':'')+'" data-ed="main" data-id="'+ex.id+'">Main</button>'+
+        '<button class="chip'+(ex.assist?' on':'')+'" data-ed="assist" data-id="'+ex.id+'" aria-label="Assisted machine: less weight is progress">Assisted</button>'+
         '<button class="chip" data-ed="up" data-id="'+ex.id+'"'+(i===0?' disabled':'')+'>Up</button>'+
         '<button class="chip" data-ed="down" data-id="'+ex.id+'"'+(i===d.exercises.length-1?' disabled':'')+'>Down</button>'+
         '<button class="chip warn" data-ed="del" data-id="'+ex.id+'">Delete</button>'+
@@ -2160,7 +2264,8 @@ function editHTML(){
   return stale+'<p style="color:var(--dim);font-size:14.5px;line-height:1.55;margin:0 0 18px">'+
     'Changes here are yours alone. Everyone opens the same link but keeps their own copy of the plan, '+
     'so editing this never touches anyone else. Every exercise carries a permanent hidden ID, so renaming '+
-    'or reordering keeps its history.</p>'+
+    'or reordering keeps its history. <strong>Assisted</strong> is for a machine that takes weight off you, '+
+    'like assisted dips: less on the stack counts as progress, scored as bodyweight minus assistance.</p>'+
     '<div class="edbar">'+tabs+'</div>'+rows+
     '<div class="edacts" style="margin:20px 0 34px">'+
       '<button class="chip on" data-ed="add">Add exercise</button>'+
@@ -2192,6 +2297,8 @@ function dataHTML(){
       '<button data-t="auto" aria-pressed="'+(S.timerMode==='auto')+'">Auto</button>'+
       '<button data-t="manual" aria-pressed="'+(S.timerMode==='manual')+'">Tap</button>'+
       '<button data-t="off" aria-pressed="'+(S.timerMode==='off')+'">Off</button></div></div>'+
+    '<div class="srow"><div class="lab"><b>Bodyweight</b><i>Scores assisted lifts as bodyweight minus what is on the stack. Lb.</i></div>'+
+      '<input class="bwin" id="bwIn" inputmode="decimal" autocomplete="off" placeholder="—" value="'+(+S.bw>0?S.bw:'')+'" aria-label="Bodyweight in pounds"></div>'+
     '<div class="srow"><div class="lab"><b>Sound and buzz</b><i>'+feedback+'</i></div>'+
     '<div class="segsm" id="segBeep">'+
       '<button data-b="1" aria-pressed="'+(S.beep===1)+'">On</button>'+
@@ -2229,8 +2336,8 @@ function guideHTML(){
     '<h3>Logging a set</h3>'+
     '<ul>'+
     '<li>Every set gets its own row. The greyed number in each box is what you did on that set last time, so you always know the bar to clear. Tap the dashed <strong>Last</strong> box to fill the row with it.</li>'+
-    '<li>Type on the keypad, or use the plus and minus keys to step from last week. <strong>Log set</strong> (or the check on the row) is what counts the set and starts the rest clock.</li>'+
-    '<li><strong>Repeat last</strong> fills the next empty row with your last set. <strong>Use</strong> next to the call fills it with the suggested numbers.</li>'+
+    '<li>A set logs itself once it has weight and reps and you move on: <strong>Done</strong> on the keypad, another row, or closing the keypad. That is what starts the rest clock. The check on the row lights up to show it counted; tap it to un-log a mistake.</li>'+
+    '<li><strong>Repeat</strong>, on the keypad or under the rows, logs the set you just did again. <strong>Use</strong> next to the call logs the suggested numbers.</li>'+
     '<li>Add or drop sets in the session with the plus and minus. The plan sets the starting count, the day decides the rest.</li>'+
     '<li>The gauge compares your <strong>best</strong> set this week against your best set the last week you logged it.</li>'+
     '</ul>'+
@@ -2320,6 +2427,10 @@ function wireProgram(){
       }
       const idx=d.exercises.map(x=>x.id).indexOf(b.dataset.id); if(idx<0) return;
       if(act==='main') d.exercises[idx].main=!d.exercises[idx].main;
+      if(act==='assist'){
+        const x=d.exercises[idx]; x.assist=!x.assist;
+        if(x.assist&&!(+S.bw>0)) toast('Add your bodyweight under Data to score it');
+      }
       if(act==='up'&&idx>0){ const t=d.exercises[idx-1]; d.exercises[idx-1]=d.exercises[idx]; d.exercises[idx]=t; }
       if(act==='down'&&idx<d.exercises.length-1){ const t=d.exercises[idx+1]; d.exercises[idx+1]=d.exercises[idx]; d.exercises[idx]=t; }
       if(act==='del'){
@@ -2337,6 +2448,8 @@ function wireProgram(){
     document.querySelectorAll('#segBeep button').forEach(b=>{
       b.onclick=()=>{ S.beep=+b.dataset.b; buzz(14); save(); renderProgram(); };
     });
+    const bw=$('bwIn');
+    if(bw){ bw.oninput=()=>{ const v=parseFloat(bw.value); S.bw=(v>0)?v:null; save(); }; bw.onblur=()=>{ if(+S.bw>0) bw.value=S.bw; }; }
     if($('actSync')) $('actSync').onclick=async()=>{ await push(); await pull(); toast('Synced'); };
     if($('actSignOut')) $('actSignOut').onclick=()=>{
       if(confirm('Sign out on this device? Your log stays in the account.')) signOut();
@@ -2410,11 +2523,23 @@ function commitPending(){
   return n;
 }
 let receiptFile=null;
+/* strictly the next day in plan order; the last day rolls into the next
+   week's first day; the end of week 12 is the end of the block */
+function nextDay(){
+  const ds=days(), i=ds.findIndex(x=>x.id===S.day);
+  if(i>=0&&i<ds.length-1) return {week:S.week,day:ds[i+1]};
+  if(S.week<WEEKS) return {week:S.week+1,day:ds[0]};
+  return null;
+}
 function showSummary(){
   closePad(true);
   commitPending();
   const s=daySummary(), d=dayObj();
   if(!s.lifts){ toast('Nothing logged yet'); return; }
+  const nd=nextDay();
+  const nextBtn = !nd ? '<span class="k">Block</span><span class="v">Complete</span>'
+    : nd.week!==S.week ? '<span class="k">Week '+pad2(nd.week)+'</span><span class="v">'+esc(nd.day.tab)+'</span>'
+    : '<span class="k">Next up</span><span class="v">'+esc(nd.day.tab)+'</span>';
   const anyPrev=d.exercises.some(ex=>!!prevEntry(S.day,ex.id,S.week));
   const head = s.pbs>=1?'New best' : s.beat>=3?'Big day' : s.beat>=1?'Great work' :
                s.lifts>=s.total?'Day done':'Good start';
@@ -2430,9 +2555,12 @@ function showSummary(){
     const dt=r.diff===null?'<span class="dt">new</span>'
       :r.diff>0?'<span class="dt up">+'+r.diff+'</span>'
       :r.diff===0?'<span class="dt">=</span>':'<span class="dt">'+r.diff+'</span>';
+    /* the BEST mark sits in the margin under the delta, so long lift names
+       wrap by word and never fight it for room */
     return '<div class="p-row" style="animation-delay:'+(0.45+i*0.07).toFixed(2)+'s">'+
-      '<span class="nm"><span>'+esc(r.name)+'</span>'+(r.pb?'<em>best</em>':'')+'</span>'+
-      '<span class="sc">'+r.wt+' × '+r.reps+' · '+r.n+'s</span>'+dt+'</div>';
+      '<span class="nm">'+esc(r.name)+'</span>'+
+      '<span class="sc">'+r.wt+' × '+r.reps+' · '+r.n+'s</span>'+
+      dt.replace('</span>',(r.pb?'<em>best</em>':'')+'</span>')+'</div>';
   }).join('');
   const date=new Date().toLocaleDateString([], {month:'short',day:'numeric',year:'numeric'});
   const stamp = s.pbs>=1?'Best yet':s.beat>=1?'Up':isDeload(S.week)?'Deload':'Logged';
@@ -2455,7 +2583,7 @@ function showSummary(){
       '<div class="p-sig">Proof beats promises.</div>'+
     '</div><div class="tear"></div></div>'+
     '<div class="sumfoot"><button id="sumCopy">Copy</button><button id="sumShare">Share</button>'+
-    '<button class="primary" id="sumDone">Done</button></div>';
+    '<button class="primary" id="sumDone" aria-label="'+(nd?'Go to '+esc(nd.day.tab)+', week '+nd.week:'Close')+'">'+nextBtn+'</button></div>';
 
   const el=$('sum'); el.classList.add('on'); el.scrollTop=0;
   document.body.style.overflow='hidden';
@@ -2468,7 +2596,14 @@ function showSummary(){
       (r.diff>0?'  (+'+r.diff+')':'')+(r.pb?'  BEST':'')))
     .concat([s.sets+' sets · '+fmtN(Math.round(s.tons))+' lb moved']).join('\n');
 
-  $('sumDone').onclick=()=>{ el.classList.remove('on'); document.body.style.overflow=''; renderHeader(); };
+  $('sumDone').onclick=()=>{
+    el.classList.remove('on'); document.body.style.overflow='';
+    if(!nd){ renderHeader(); return; }
+    stopTimer();
+    S.week=nd.week; S.day=nd.day.id; S.idx=0; buzz(12); save();
+    renderAll(); scrollTop();
+    toast(nd.day.tab+' · week '+pad2(nd.week)+' · '+PHASE[nd.week].k);
+  };
   $('sumCopy').onclick=()=>{
     const done=()=>toast('Copied');
     if(navigator.clipboard&&navigator.clipboard.writeText) navigator.clipboard.writeText(text).then(done,()=>fallback(text,done));
@@ -2591,6 +2726,7 @@ function paintDockSub(){
   el.innerHTML='Next · <b>set '+workNo(i)+'</b>'+(tgt?' · '+tgt:'');
 }
 function startTimer(sec,name){
+  if(S.beep) audioCtx();   /* unlock inside the tap, so the chime can play later */
   tEnd=Date.now()+sec*1000; tTotal=sec; tPinged=false;
   $('dock').classList.add('timing'); $('dock').classList.remove('over','last');
   document.body.classList.add('timing');
@@ -2632,17 +2768,32 @@ $('dNext').onclick=()=>{
   if(S.idx<d.exercises.length-1){ S.idx++; save(); renderLift(1); renderHeader(); renderDock(); scrollTop(); }
   else { save(); renderHeader(); renderDock(); showSummary(); }
 };
+/* iOS only lets a page start audio from inside a tap. One context, created
+   and resumed when a set is logged (a tap), then reused when the clock
+   runs out, which is not. */
+let AC=null;
+function audioCtx(){
+  try{
+    const C=window.AudioContext||window.webkitAudioContext; if(!C) return null;
+    if(!AC) AC=new C();
+    if(AC.state!=='running'){ const r=AC.resume(); if(r&&r.catch) r.catch(()=>{}); }
+    return AC;
+  }catch(e){ return null; }
+}
 function ping(){
   if(!S.beep) return;
   buzz([80,60,80]);
+  const c=audioCtx(); if(!c) return;
   try{
-    const C=window.AudioContext||window.webkitAudioContext; if(!C) return;
-    const c=new C(),o=c.createOscillator(),g=c.createGain();
-    o.type='triangle'; o.frequency.value=680; g.gain.value=.0001;
-    o.connect(g); g.connect(c.destination); o.start();
-    g.gain.exponentialRampToValueAtTime(.18,c.currentTime+.02);
-    g.gain.exponentialRampToValueAtTime(.0001,c.currentTime+.55);
-    o.stop(c.currentTime+.6); setTimeout(()=>c.close(),900);
+    const t=c.currentTime+.01;
+    [[660,0],[990,.17]].forEach(n=>{
+      const o=c.createOscillator(), g=c.createGain();
+      o.type='triangle'; o.frequency.value=n[0]; g.gain.value=.0001;
+      o.connect(g); g.connect(c.destination);
+      g.gain.exponentialRampToValueAtTime(.2,t+n[1]+.02);
+      g.gain.exponentialRampToValueAtTime(.0001,t+n[1]+.5);
+      o.start(t+n[1]); o.stop(t+n[1]+.55);
+    });
   }catch(e){}
 }
 document.addEventListener('visibilitychange',()=>{ if(document.visibilityState==='visible'&&tInt) tickT(); });
@@ -2835,8 +2986,10 @@ function normalise(){
           o.sets = (+o.wt>0&&+o.reps>0) ? [{w:+o.wt,r:+o.reps}] : [];
           delete o.wt; delete o.reps;
         }
+        if(o&&!o.x) o.x=x;
       })));
   });
+  S.bw = (+S.bw>0) ? +S.bw : null;
   if(['auto','manual','off'].indexOf(S.timerMode)<0) S.timerMode='auto';
   if(['train','weeks','board','trends','program'].indexOf(S.tab)<0) S.tab='train';
   if(['plan','guide','edit','data'].indexOf(S.progTab)<0) S.progTab='guide';
@@ -2907,6 +3060,7 @@ function mergeState(remote){
     if(remote.pid) S.pid=remote.pid;
     if(remote.timerMode) S.timerMode=remote.timerMode;
     if(remote.beep!==undefined) S.beep=remote.beep;
+    if(remote.bw!==undefined) S.bw=remote.bw;
     S.t=remoteT;
   }
   return true;
