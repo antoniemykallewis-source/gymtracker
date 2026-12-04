@@ -73,6 +73,11 @@
      ex.assist = assisted machine (dips, pull-ups): the logged number is
      the help, scored as S.bw (bodyweight, Program > Data) minus it, so
      every screen reads less as progress without special cases.
+     PERSONAL PLANS: a preset with `onlyFor` (SHA-256 of one lowercased
+     account email; the repo is public, so the address is never written
+     here) is listed only for that signed-in account, and only enters a
+     person's saved state when they switch to it. Adding one changes no
+     one else's state. S.pos[planId] = {week,day} you left that plan at.
      S.programs[planId] = that plan, after any edits. PRESETS holds the
      originals. Logs are per plan, so plans never collide.
      Ids on days and exercises are permanent. Renaming or reordering in
@@ -1008,12 +1013,185 @@ const BOOTY_BUSTER = {
     '</div>'
 };
 
+/* ---- Antonie's six-day push / pull / legs (personal plan) ----
+   Visible only to the account whose email hashes to `onlyFor`. Picks for
+   the "or" lifts, machine swaps for the single-leg work, RPE and rest are
+   the ones Antonie confirmed. `fixedTargets`: lifts like 4×6 have a single
+   rep target, so the readout says "target" rather than "top of the range". */
+const SIX_DAY = {
+  id:'six-day-ppl',
+  name:'GET BIG LIL NIGGA',
+  owner:'Antonie',
+  tag:'6 days / push pull legs, twice a week',
+  version: PROGRAM_VERSION,
+  onlyFor:'3ccf5708640f76fd934a3ebffb36064efc485d1bb20473de777b18e533134f10',
+  fixedTargets:true,
+  days:[
+    {id:'pushA', tab:'Push A', display:'Push A', title:'Push A / strength and size',
+      exercises:[
+        {id:'bench',name:'Barbell Bench Press',sets:4,reps:'6',rpe:8,rest:'3 min',main:true,bar:45,m:{chest:1,triceps:.5,delts:.5}},
+        {id:'ohp',name:'Barbell Overhead Press',sets:3,reps:'8',rpe:8,rest:'2 min',bar:45,m:{delts:1,triceps:.5}},
+        {id:'dbIncline',name:'Incline Dumbbell Press',sets:3,reps:'10',rpe:8,rest:'2 min',m:{chest:1,delts:.5,triceps:.5}},
+        {id:'latRaiseA',name:'Cable Lateral Raise',sets:3,reps:'15',rpe:9,rest:'60 sec',m:{delts:1}},
+        {id:'pushdown',name:'Cable Triceps Pushdown',sets:3,reps:'12',rpe:9,rest:'60 sec',m:{triceps:1}},
+        {id:'ohDbExt',name:'Overhead Dumbbell Extension',sets:2,reps:'15',rpe:9,rest:'60 sec',m:{triceps:1}}
+      ]},
+    {id:'pullA', tab:'Pull A', display:'Pull A', title:'Pull A / back and biceps volume',
+      exercises:[
+        {id:'deadlift',name:'Deadlift',sets:4,reps:'5',rpe:8,rest:'3 min',main:true,bar:45,m:{back:1,glutes:1,hams:.5}},
+        {id:'latPulldown',name:'Lat Pulldown',sets:4,reps:'8-10',rpe:8,rest:'2 min',m:{back:1,biceps:.5}},
+        {id:'tbarRow',name:'T-Bar Row',sets:3,reps:'8',rpe:8,rest:'2 min',m:{back:1,biceps:.5}},
+        {id:'facePull',name:'Face Pull',sets:3,reps:'12-15',rpe:8,rest:'60 sec',m:{delts:.5,back:.5}},
+        {id:'ezCurl',name:'EZ-Bar Curl',sets:3,reps:'10',rpe:9,rest:'60 sec',m:{biceps:1}},
+        {id:'hammerCurl',name:'Hammer Curl',sets:2,reps:'12-15',rpe:9,rest:'60 sec',m:{biceps:1}}
+      ]},
+    {id:'legsA', tab:'Legs A', display:'Legs A', title:'Legs A / heavy',
+      exercises:[
+        {id:'backSquat',name:'Barbell Back Squat',sets:4,reps:'6',rpe:8,rest:'3 min',main:true,bar:45,
+          tempo:'Full depth on every rep',m:{quads:1,glutes:.5}},
+        {id:'rdlA',name:'Romanian Deadlift',sets:3,reps:'8',rpe:8,rest:'2 min',bar:45,m:{hams:1,glutes:.5}},
+        {id:'lyingCurl',name:'Lying Leg Curl',sets:3,reps:'10-12',rpe:9,rest:'90 sec',m:{hams:1}},
+        {id:'legPressA',name:'Leg Press',sets:3,reps:'10',rpe:8,rest:'2 min',
+          tempo:'Quad focus: feet lower on the platform',m:{quads:1,glutes:.5}},
+        {id:'standCalfA',name:'Standing Calf Raise',sets:4,reps:'15-20',rpe:9,rest:'60 sec',m:{calves:1}}
+      ]},
+    {id:'pushB', tab:'Push B', display:'Push B', title:'Push B / variation, higher reps',
+      exercises:[
+        {id:'inclineBench',name:'Incline Barbell Bench Press',sets:4,reps:'8',rpe:8,rest:'2-3 min',main:true,bar:45,m:{chest:1,delts:.5,triceps:.5}},
+        {id:'dbShoulder',name:'Dumbbell Shoulder Press',sets:3,reps:'10',rpe:8,rest:'90 sec',m:{delts:1,triceps:.5}},
+        {id:'cableFly',name:'Cable Fly',sets:3,reps:'12',rpe:9,rest:'60 sec',m:{chest:1}},
+        {id:'latRaiseB',name:'Cable Lateral Raise',sets:3,reps:'12-15',rpe:9,rest:'60 sec',m:{delts:1}},
+        {id:'skullCrusher',name:'Skull Crusher',sets:3,reps:'10',rpe:9,rest:'90 sec',m:{triceps:1}},
+        {id:'dip',name:'Assisted Dip',sets:2,reps:'10-15',rpe:9,rest:'90 sec',assist:true,m:{triceps:1,chest:.5}}
+      ]},
+    {id:'pullB', tab:'Pull B', display:'Pull B', title:'Pull B / stretch and isolation',
+      exercises:[
+        {id:'rdlB',name:'Romanian Deadlift',sets:3,reps:'8',rpe:8,rest:'2 min',bar:45,m:{hams:1,glutes:.5}},
+        {id:'csRow',name:'Chest-Supported Row',sets:3,reps:'10',rpe:8,rest:'90 sec',m:{back:1,biceps:.5}},
+        {id:'cableRow',name:'Seated Cable Row',sets:3,reps:'12',rpe:8,rest:'90 sec',m:{back:1,biceps:.5}},
+        {id:'revPec',name:'Reverse Pec Deck',sets:3,reps:'15',rpe:9,rest:'60 sec',m:{delts:1}},
+        {id:'preacher',name:'Preacher Curl',sets:3,reps:'12',rpe:9,rest:'60 sec',m:{biceps:1}},
+        {id:'spiderCurl',name:'Spider Curl',sets:2,reps:'15',rpe:9,rest:'60 sec',m:{biceps:1}}
+      ]},
+    {id:'legsB', tab:'Legs B', display:'Legs B', title:'Legs B / hypertrophy and isolation',
+      exercises:[
+        {id:'hackSquat',name:'Hack Squat',sets:4,reps:'8',rpe:8,rest:'2-3 min',main:true,m:{quads:1,glutes:.5}},
+        {id:'seatedCurl',name:'Seated Leg Curl',sets:3,reps:'12',rpe:9,rest:'90 sec',m:{hams:1}},
+        {id:'legPressB',name:'Leg Press',sets:3,reps:'10-12',rpe:8,rest:'2 min',m:{quads:1,glutes:.5}},
+        {id:'hipThrust',name:'Barbell Hip Thrust',sets:3,reps:'10',rpe:8,rest:'2 min',bar:45,m:{glutes:1,hams:.5}},
+        {id:'legExt',name:'Leg Extension',sets:3,reps:'15',rpe:9,rest:'60 sec',m:{quads:1}},
+        {id:'standCalfB',name:'Standing Calf Raise',sets:3,reps:'15-20',rpe:9,rest:'60 sec',m:{calves:1}},
+        {id:'seatedCalf',name:'Seated Calf Raise',sets:3,reps:'15-20',rpe:9,rest:'60 sec',m:{calves:1}}
+      ]}
+  ],
+  guide:
+    '<div class="guide">'+
+    '<h3>The week</h3>'+
+    '<table><tbody>'+
+    '<tr><td>Push A</td><td>Heavy bench, overhead press, incline, side delts, triceps</td></tr>'+
+    '<tr><td>Pull A</td><td>Deadlift, pulldown, T-bar row, face pulls, curls</td></tr>'+
+    '<tr><td>Legs A</td><td>Back squat, RDL, leg curl, leg press, calves</td></tr>'+
+    '<tr><td>Push B</td><td>Incline bench, shoulder press, fly, side delts, triceps, dips</td></tr>'+
+    '<tr><td>Pull B</td><td>RDL, chest-supported row, cable row, rear delts, curls</td></tr>'+
+    '<tr><td>Legs B</td><td>Hack squat, leg curl, leg press, hip thrust, extensions, calves</td></tr>'+
+    '</tbody></table>'+
+    '<p>Push, pull, legs, then all three again with different lifts and rep ranges, so every muscle gets trained twice a week. Run the days in order and take one full day off each week for walking and mobility.</p>'+
+
+    '<h3>How it is built</h3>'+
+    '<ul>'+
+    '<li><strong>Volume.</strong> 10 to 20 hard sets per muscle per week. The Board tab counts them, and its target zone is the same 10 to 20.</li>'+
+    '<li><strong>Frequency.</strong> Every muscle twice a week.</li>'+
+    '<li><strong>Effort.</strong> Roughly 65 to 85 percent of your max. The last couple of reps of every set should be hard.</li>'+
+    '<li><strong>Rest.</strong> 2 to 3 minutes on the big compounds, 60 to 90 seconds on everything else. The rest clock is set per lift.</li>'+
+    '<li><strong>Form.</strong> Control the lowering and use the full range of motion.</li>'+
+    '</ul>'+
+
+    '<h3>Adding weight</h3>'+
+    '<p>Single targets like 4 × 6 move on the weight: hit 6 on every set and the next call adds weight. Ranges like 8 to 10 add reps first, then weight once every set reaches the top. Roughly 5 to 10 pounds on the barbell lifts, smaller jumps on cables and dumbbells.</p>'+
+    '<p>Assisted Dip runs the other way. Log the number on the stack: less assistance is progress, and the call takes weight off. It scores against your bodyweight under Program › Data.</p>'+
+
+    '<h3>Logging a set</h3>'+
+    '<ul>'+
+    '<li>Every set gets its own row. The greyed number in each box is what you did on that set last time. Tap the dashed <strong>Last</strong> box to fill the row with it.</li>'+
+    '<li>A set logs itself once it has weight and reps and you move on: <strong>Done</strong> on the keypad, another row, or closing the keypad. That is what starts the rest clock. The check on the row lights up to show it counted; tap it to un-log a mistake.</li>'+
+    '<li><strong>Repeat</strong>, on the keypad or under the rows, logs the set you just did again. <strong>Use</strong> next to the call logs the suggested numbers.</li>'+
+    '</ul>'+
+
+    '<h3>The readout</h3>'+
+    '<p>Above the sets, every lift tells you what you did last time and one call for today. It reads whether you hit the target, the RPE you tagged, and your own note. Week one on this plan is a baseline week: there is no last time yet, so stop each set about three reps short of failure and that becomes the number to beat.</p>'+
+
+    '<h3>Twelve weeks, three blocks</h3>'+
+    '<table><tbody>'+
+    '<tr><td>1–3</td><td>Build. Two or three reps left in the tank.</td></tr>'+
+    '<tr><td>4</td><td>Deload. Sets cut, effort down.</td></tr>'+
+    '<tr><td>5–7</td><td>Push harder. One or two reps left.</td></tr>'+
+    '<tr><td>8</td><td>Deload.</td></tr>'+
+    '<tr><td>9–11</td><td>Peak. The hardest three weeks.</td></tr>'+
+    '<tr><td>12</td><td>Deload, and the block is done.</td></tr>'+
+    '</tbody></table>'+
+    '<p>The deloads are built in. Sets drop and effort comes down, and that is when the three weeks before turn into muscle.</p>'+
+
+    '<h3>Recovery</h3>'+
+    '<p>Sleep, protein and stress decide how much of the work turns into size. Track every set, push a little every week, and recover like it matters.</p>'+
+    '</div>'
+};
+
 /* Every plan on one link. A user picks one; logs are kept per plan so two
    people (or one person running both) never collide. */
 const PRESETS = {};
 PRESETS[HEAVY_ROTATION.id]=HEAVY_ROTATION;
 PRESETS[BOOTY_BUSTER.id]=BOOTY_BUSTER;
+PRESETS[SIX_DAY.id]=SIX_DAY;
 const DEFAULT_PID = HEAVY_ROTATION.id;
+
+/* ---- PERSONAL PLANS ----
+   A preset with `onlyFor` belongs to one account. canSee() lists it only
+   for the signed-in user whose email hashes (SHA-256, lowercased) to that
+   value, or for whoever is already on it. The hash is worked out once per
+   signed-in email and the picker repaints when it lands. ensurePlan() adds
+   a plan to someone's saved state only when they switch to it, so a
+   personal plan existing changes nobody else's state.                 */
+let meHash=null, meHashFor=null;
+function myHash(){
+  const em=((sess&&sess.user&&sess.user.email)||'').trim().toLowerCase();
+  if(em===meHashFor) return meHash;
+  meHashFor=em; meHash=null;
+  try{
+    if(em&&window.crypto&&crypto.subtle&&window.TextEncoder){
+      crypto.subtle.digest('SHA-256',new TextEncoder().encode(em)).then(buf=>{
+        if(meHashFor!==em) return;
+        meHash=Array.from(new Uint8Array(buf)).map(b=>b.toString(16).padStart(2,'0')).join('');
+        const g=$('gate'), gateOn=!!(g&&g.classList.contains('on'));
+        if(gateOn&&g.querySelector('[data-pick]')) showChooser();
+        else if(!gateOn&&S.tab==='program'&&S.progTab==='plan') renderProgram();
+      }).catch(()=>{});
+    }
+  }catch(e){}
+  return meHash;
+}
+function canSee(id){
+  const p=PRESETS[id]; if(!p) return false;
+  if(!p.onlyFor||S.pid===id) return true;
+  return myHash()===p.onlyFor;
+}
+function ensurePlan(id){
+  if(!S.programs[id]) S.programs[id]=clone(PRESETS[id]);
+  if(!S.logs[id]) S.logs[id]={};
+}
+/* Switching keeps each plan's place: come back to a plan and you land on
+   the week and day you left it at, instead of week 1. */
+function switchPlan(id){
+  if(!PRESETS[id]) return;
+  ensurePlan(id);
+  if(S.planChosen&&S.pid&&S.pid!==id&&S.programs[S.pid]){
+    S.pos=S.pos||{}; S.pos[S.pid]={week:S.week,day:S.day};
+  }
+  const q=S.pos&&S.pos[id];
+  S.pid=id; S.planChosen=true;
+  S.week=(q&&q.week>=1&&q.week<=WEEKS)?q.week:1;
+  S.day=(q&&getDay(q.day))?q.day:days()[0].id;
+  S.idx=0; S.editDay=days()[0].id;
+}
 
 /* Phase colours are the brand's 10% campaign band. Lime stays the action
    colour in every week, per the 60/25/10/5 role split. */
@@ -1232,6 +1410,7 @@ function readout(dayId, ex, week){
   const note  = (p.e.note||'').trim();
   const hard  = NOTE_HARD.test(note), soft = NOTE_SOFT.test(note), good = NOTE_GOOD.test(note);
   const A     = !!ex.assist;
+  const fixed = !!rng && rng.low===rng.high && !!preset().fixedTargets;
   const inc   = increment(effLoad(p.e,best.w), ex);
 
   /* stalled: the last two logged weeks both missed the bottom of the range */
@@ -1269,7 +1448,7 @@ function readout(dayId, ex, week){
   /* 4. missed the bottom on at least one set */
   if(anyBelow) return {tone:'hold', last:p,
     head:'Hold and finish the range.',
-    why:'At least one set landed under '+rng.low+' reps. Keep '+best.w+' until every set clears the bottom of the range, then the load moves.',
+    why:'At least one set landed under '+rng.low+' reps. Keep '+best.w+' until every set '+(fixed?'hits '+rng.low:'clears the bottom of the range')+', then the load moves.',
     action:hold};
 
   /* 5. earned the jump */
@@ -1277,14 +1456,14 @@ function readout(dayId, ex, week){
     const big = rpe && rpe<=tgtRpe-1;
     return {tone:'up', last:p,
       head:A?'Take assistance off.':'Add weight.',
-      why:'Every set hit '+rng.high+' reps'+(rpe?' at RPE '+rpe:'')+', which is the top of the range. '+
+      why:'Every set hit '+rng.high+' reps'+(rpe?' at RPE '+rpe:'')+(fixed?', which is the target. ':', which is the top of the range. ')+
         (A?'Take '+(big?inc*2:inc)+' pounds off the stack':'Go up '+(big?inc*2:inc)+' pounds')+
-        ' and drop back to '+rng.low+'. Reps going down here is progress, not a step back.',
+        (fixed?' and hold '+rng.low+' reps.':' and drop back to '+rng.low+'. Reps going down here is progress, not a step back.'),
       action: big?loadUpBig:loadUp};
   }
   if(allTop) return {tone:'up', last:p,
     head:A?'Less assistance, expect fewer reps.':'Add weight, expect fewer reps.',
-    why:'You topped the range but it cost you'+(rpe?' at RPE '+rpe:'')+'. '+(A?'Take '+inc+' pounds off the stack anyway':'Take the '+inc+' pound jump anyway')+' and rebuild from '+rng.low+'.',
+    why:(fixed?'You hit the target but it cost you':'You topped the range but it cost you')+(rpe?' at RPE '+rpe:'')+'. '+(A?'Take '+inc+' pounds off the stack anyway':'Take the '+inc+' pound jump anyway')+(fixed?' and hold '+rng.low+' reps.':' and rebuild from '+rng.low+'.'),
     action:loadUp};
 
   /* 6. sets falling apart is a fatigue problem, not a load problem */
@@ -2211,7 +2390,7 @@ function renderProgram(){
 }
 
 function planHTML(){
-  const cards=Object.keys(PRESETS).map(id=>{
+  const cards=Object.keys(PRESETS).filter(canSee).map(id=>{
     const pr=PRESETS[id], on=(id===S.pid);
     let sets=0;
     const L=S.logs[id]||{};
@@ -2389,8 +2568,7 @@ function guideHTML(){
 function wireProgram(){
   document.querySelectorAll('[data-plan]').forEach(b=>{
     b.onclick=()=>{
-      S.pid=b.dataset.plan; S.planChosen=true;
-      S.week=1; S.idx=0; S.day=days()[0].id; S.editDay=days()[0].id;
+      switchPlan(b.dataset.plan);
       buzz(14); save(); renderAll(); window.scrollTo({top:0});
       toast('Now on '+preset().name);
     };
@@ -2963,6 +3141,8 @@ function normalise(){
 
   /* rebuild any plan whose stored copy predates the current version */
   Object.keys(PRESETS).forEach(id=>{
+    /* a personal plan only lives in the state of someone who switched to it */
+    if(PRESETS[id].onlyFor&&!S.programs[id]&&S.pid!==id) return;
     const cur=S.programs[id];
     if(!cur){
       S.programs[id]=clone(PRESETS[id]);
@@ -3194,7 +3374,7 @@ function showChooser(){
     '<div class="lbl">'+esc(APP_EYEBROW)+'</div>'+
     '<h1 class="display" style="margin:12px 0 0">Pick&nbsp;one</h1>'+
     '<p class="gate-lede">Twelve weeks either way. You can switch later in Program, and each plan keeps its own log.</p>'+
-    Object.keys(PRESETS).map(function(id){
+    Object.keys(PRESETS).filter(canSee).map(function(id){
       var pr=PRESETS[id];
       return '<button class="pick" data-pick="'+id+'">'+
         '<div class="plan-own">'+esc(pr.owner)+'</div>'+
@@ -3207,9 +3387,7 @@ function showChooser(){
     '</div>';
   g.querySelectorAll('[data-pick]').forEach(function(b){
     b.onclick=function(){
-      S.pid=b.dataset.pick;
-      S.planChosen=true;
-      S.week=1; S.idx=0; S.day=days()[0].id; S.editDay=days()[0].id;
+      switchPlan(b.dataset.pick);
       buzz(14); save(); hideGate(); renderAll(); window.scrollTo({top:0});
       toast(preset().name);
     };
