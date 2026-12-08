@@ -508,7 +508,7 @@ def main():
         # ---------- lock-screen alerts, usage stats, crash reports ----------
         SPY = """(()=>{ window.__sent=[]; const of=window.fetch;
             window.fetch=(u,o)=>{ const s=String(u);
-              if(/posthog|sentry|rest-alert/.test(s)){ window.__sent.push({u:s,b:(o&&o.body)||''}); return Promise.resolve(new Response('{"ok":true}',{status:200})); }
+              if(/posthog|sentry|rest-alert/.test(s)){ window.__sent.push({u:s,b:(o&&o.body)||'',h:(o&&o.headers)||null}); return Promise.resolve(new Response(window.__fail?'{"error":"down"}':'{"ok":true}',{status:window.__fail?500:200})); }
               return of(u,o); };
             let sub=null;
             const pm={ getSubscription:async()=>sub, subscribe:async(o)=>{ window.__subOpts=o;
@@ -532,6 +532,7 @@ def main():
         ra = J(RA)
         ok = len(ra)==1 and ra[0]['action']=='schedule' and abs(ra[0]['at']-J("Date.now()")-90000)<4000 and ra[0]['sub']['endpoint']=='https://push.example/abc' and ra[0]['body']=='Barbell Bench Press' and len(ra[0]['device'])==24
         check(ok, 'starting the rest clock books the alert for when it ends: %s' % (ra[:1],))
+        check(J("window.__sent.filter(x=>x.u.includes('rest-alert')).every(x=>!x.h)"), 'the booking is a plain request with no preflight (iPhone Safari)')
         J("window.__sent.length=0; plusTimer()"); pg.wait_for_timeout(400)
         ra2 = J(RA)
         check(len(ra2)==1 and ra2[0]['action']=='schedule' and 25000<ra2[0]['at']-ra[0]['at']<35000, '+30 moves the alert')
@@ -540,6 +541,13 @@ def main():
         J("window.__sent.length=0; startTimer(3,'Row')"); pg.wait_for_timeout(1600)
         check([x['action'] for x in J(RA)]==['schedule','cancel'], 'watching the app when the clock ends calls the push off (the chime does it)')
         J("stopTimer(); S.tab='program'; S.progTab='data'; save(); renderAll();"); pg.wait_for_timeout(300)
+        check(J("!!document.getElementById('raTest')"), 'with alerts on, Data offers Send a test')
+        J("window.__sent.length=0; document.getElementById('raTest').click()"); pg.wait_for_timeout(500)
+        rt = J(RA)
+        check(len(rt)==1 and rt[0]['action']=='schedule' and 7000<rt[0]['at']-J("Date.now()")<11000 and 'Lock your phone' in J("document.getElementById('toast').textContent"), 'Send a test books one alert about 10 seconds out: %s' % rt[:1])
+        J("window.__fail=true; window.__sent.length=0; S.tab='train'; save(); renderAll(); startTimer(90,'Bench')"); pg.wait_for_timeout(600)
+        check('Could not book' in J("document.getElementById('toast').textContent"), 'a booking that fails says so')
+        J("window.__fail=false; stopTimer(); S.tab='program'; S.progTab='data'; save(); renderAll();"); pg.wait_for_timeout(300)
         J("document.querySelector('#segAlert [data-a=\"0\"]').click()"); pg.wait_for_timeout(500)
         J("window.__sent.length=0; startTimer(90,'Bench')"); pg.wait_for_timeout(400)
         check(J("Store.get(RA_KEY)")=='0' and not J(RA), 'with alerts off, nothing is booked')

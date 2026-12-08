@@ -3860,6 +3860,8 @@ function dataHTML(){
       '<div class="segsm" id="segAlert">'+
       '<button data-a="1" aria-pressed="'+raOn()+'">On</button>'+
       '<button data-a="0" aria-pressed="'+(!raOn())+'">Off</button></div></div>'+
+    ((raOn()&&raCan())?'<div class="srow"><div class="lab"><b>Try it</b><i>Tap, then lock your phone. The alert lands in about 10 seconds.</i></div>'+
+      '<button class="chip" id="raTest">Send a test</button></div>':'')+
     '<div class="srow"><div class="lab"><b>Bodyweight</b><i>Scores assisted lifts as bodyweight minus what is on the stack.</i></div>'+
       '<input class="bwin" id="bwIn" inputmode="decimal" autocomplete="off" placeholder="—" value="'+(+S.bw>0?fmtW(S.bw):'')+'" aria-label="Bodyweight in '+(isKg()?'kilograms':'pounds')+'"></div>'+
     '<div class="srow"><div class="lab"><b>Sound and buzz</b><i>'+feedback+'</i></div>'+
@@ -4171,6 +4173,7 @@ function wireProgram(){
         renderProgram();
       };
     });
+    if($('raTest')) $('raTest').onclick=()=>{ buzz(10); raTest(); };
     document.querySelectorAll('#segStats button').forEach(b=>{
       b.onclick=()=>{ const on=b.dataset.s==='1'; if(on===(S.stats!==0)) return; S.stats=on?1:0; if(!on) PHQ.length=0; buzz(10); save(); renderProgram(); };
     });
@@ -4471,18 +4474,34 @@ async function raDisable(){
   try{ const sb2=await raGetSub(); if(sb2) await sb2.unsubscribe(); }catch(e){}
   raSub=null;
 }
+/* A plain-text body keeps this a simple request: no CORS preflight, which
+   iPhone Safari handles badly next to keepalive. The function reads the
+   JSON either way. Resolves to the response, or null if it never got out. */
 function raSend(body){
-  try{ return fetch(raFn(),{method:'POST',keepalive:true,headers:{'Content-Type':'application/json'},
-    body:JSON.stringify(Object.assign({device:raDevice()},body))}).catch(()=>{}); }catch(e){ return Promise.resolve(); }
+  try{ return fetch(raFn(),{method:'POST',keepalive:true,
+    body:JSON.stringify(Object.assign({device:raDevice()},body))}).catch(()=>null); }catch(e){ return Promise.resolve(null); }
+}
+/* say it once if a booking fails while you are looking at the app */
+let raWarned=false;
+function raWarn(msg){ if(raWarned||document.visibilityState!=='visible') return; raWarned=true; toast(msg); }
+/* Send a test: one alert ten seconds out, so you can lock the phone and see it */
+async function raTest(){
+  const sub=await raGetSub().catch(()=>null);
+  if(!sub){ toast('Turn lock-screen alerts off and on again'); return false; }
+  const j=sub.toJSON();
+  const r=await raSend({action:'schedule',at:Date.now()+10000,sub:{endpoint:j.endpoint,keys:j.keys},title:'Rest is up',body:'Test alert. This is what lands when rest runs out.'});
+  if(r&&r.ok){ toast('Lock your phone now. It lands in about 10 seconds.'); track('rest_alert_test'); return true; }
+  toast('Could not reach the alert server'); return false;
 }
 function raSchedule(at){
   if(!raOn()||!raCan()) return;
   raPlanned=at; const body=tName||'Next set';
   raQ=raQ.then(async()=>{
     try{
-      const sub=await raGetSub(); if(!sub) return;
+      const sub=await raGetSub(); if(!sub){ raWarn('Lock-screen alerts need turning on again under Program, Data'); return; }
       const j=sub.toJSON();
-      await raSend({action:'schedule',at:Math.round(at),sub:{endpoint:j.endpoint,keys:j.keys},title:'Rest is up',body:body});
+      const r=await raSend({action:'schedule',at:Math.round(at),sub:{endpoint:j.endpoint,keys:j.keys},title:'Rest is up',body:body});
+      if(!r||!r.ok) raWarn('Could not book the lock-screen alert. Check your connection.');
     }catch(e){}
   });
 }
