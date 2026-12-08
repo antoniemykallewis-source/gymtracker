@@ -615,6 +615,14 @@ body.timing .pad-time{display:flex}
   font-family:'Martian Mono',monospace;font-size:calc(10px*var(--ts2));letter-spacing:.08em;text-transform:uppercase;color:var(--lime)}
 .call-safe{margin:0;padding:11px 0 12px;border-top:1px dashed var(--rule);color:var(--faint);font-size:calc(12.5px*var(--ts));line-height:1.45}
 #liftTitle[role="button"]{cursor:pointer;-webkit-tap-highlight-color:transparent}
+button.setno{height:50px;width:44px;margin-left:-14px;padding-left:14px;text-align:left}   /* a 44px target in a 26px column */
+.setno.sk-f,.setrow.done .setno.sk-f{color:var(--orange)}
+.setno.sk-d,.setrow.done .setno.sk-d{color:var(--violet)}
+.rset .sk{font-style:normal;font-size:calc(9px*var(--ts));font-weight:600;margin-left:5px;color:var(--orange)}
+.rset .sk-d{color:var(--violet)}
+.lp.ss::after{content:'';position:absolute;top:50%;right:-6px;width:5px;height:2px;margin-top:-1px;background:var(--lime)}
+.count em.ss{color:var(--lime)}
+.edss{margin-top:10px;font-family:'Martian Mono',monospace;font-size:calc(10px*var(--ts2));letter-spacing:.08em;text-transform:uppercase;color:var(--lime)}
 .dlg-act .opt{color:var(--paper);text-align:left;padding:0 16px;font-size:calc(11px*var(--ts2))}
 .dlg-act .opt:active{border-color:var(--lime)}
 .gridnote{font-size:calc(13px*var(--ts));color:var(--faint);margin-top:16px;line-height:1.55}
@@ -1373,7 +1381,7 @@ const LIB=[
   ['leg-raise','Hanging Leg Raise','bw','bw','abs:1','No swing, curl the pelvis up.','hanging leg raises,leg raises'],
   ['crunch-cable','Cable Crunch','cb','','abs:1','Round the spine, elbows to the knees.','cable crunches'],
   ['ab-wheel','Ab Wheel Rollout','bw','bw','abs:1','Ribs down, roll out only as far as you can control.','ab rollout'],
-  ['carry-farmer','Farmer\'s Carry','db','dist','back:.5,abs:.5','A heavy weight in each hand, walk tall.','farmers carry,farmers walk']
+  ['carry-farmer','Farmer\'s Carry','db','time','back:.5,abs:.5','A heavy weight in each hand, walk tall for time. Log the weight in one hand.','farmers carry,farmers walk']
 ].map(r=>({id:r[0],name:r[1],eq:r[2],kind:r[3]||'load',
   m:Object.fromEntries(r[4].split(',').map(x=>x.split(':')).map(a=>[a[0],+a[1]])),
   cue:r[5],alias:r[6]?r[6].split(','):[]}));
@@ -1568,15 +1576,38 @@ function exById(id){
   for(const d of P.days){ for(const x of d.exercises){ if(x.id===id) return x; } }
   return null;
 }
-function isAssistE(e){ if(!e||!e.x) return false; const x=exById(e.x); return !!(x&&x.assist); }
+/* KINDS. How a lift is logged: load (what is on the bar or stack), bw
+   (bodyweight plus anything added, 0 for none), assist (the help on an
+   assisted machine, less is progress) or time (seconds, plus anything
+   added). An entry finds its kind through its lift; a copy of an entry
+   from another plan carries it as .k.                                   */
+const KIND_NAME={load:'Weight',bw:'Bodyweight',assist:'Assisted',time:'Timed'};
+const kindOf=ex=>!ex?'load':ex.assist?'assist':(ex.kind==='bw'||ex.kind==='time')?ex.kind:'load';
+function kindE(e){ if(!e) return 'load'; if(e.k) return e.k; return e.x?kindOf(exById(e.x)):'load'; }
+function isAssistE(e){ return kindE(e)==='assist'; }
 function bodyweight(){ return (+S.bw>0)?+S.bw:BW_FALLBACK; }
-function effLoad(e,w){ return isAssistE(e)?Math.max(0,bodyweight()-(+w||0)):(+w||0); }
+function effLoad(e,w){ const k=kindE(e); w=+w||0; return k==='assist'?Math.max(0,bodyweight()-w):k==='bw'?bodyweight()+w:w; }
+/* one set's score: est. 1RM, or for a timed lift the hold in seconds,
+   stretched by any added weight */
+function setScore(e,s){
+  if(kindE(e)==='time'){ const bw=bodyweight(); return Math.round((+s.r||0)*(bw+(+s.w||0))/bw); }
+  return e1rm(effLoad(e,s.w),+s.r);
+}
 function bestSet(e){
   let b=null;
-  doneSets(e).forEach(s=>{ const v=e1rm(effLoad(e,s.w),+s.r); if(!b||v>b.est) b={est:v,w:+s.w,r:+s.r}; });
+  doneSets(e).forEach(s=>{ const v=setScore(e,s); if(!b||v>b.est) b={est:v,w:+s.w,r:+s.r}; });
   return b;
 }
-function tonnage(e){ let t=0; doneSets(e).forEach(s=>t+=effLoad(e,s.w)*(+s.r)); return t; }
+/* volume: a bodyweight lift counts only what was added, a timed lift none */
+function tonnage(e){
+  const k=kindE(e); if(k==='time') return 0;
+  let t=0; doneSets(e).forEach(s=>t+=(k==='bw'?(+s.w||0):effLoad(e,s.w))*(+s.r)); return t;
+}
+/* SET TYPES. s.k: 'f' to failure (AMRAP), 'd' drop set. Both count toward
+   volume and bests. Drop sets never steer the call: the sets it reads
+   are the rest.                                                          */
+const SK_NAME={'':'normal set',f:'to failure',d:'drop set'};
+function progSets(e){ const d=doneSets(e), n=d.filter(s=>s.k!=='d'); return n.length?n:d; }
 /* move a logged number by a step, or scale it, in the direction that is
    progress for this lift. Assisted: the stack comes down, never below 0. */
 function stepW(ex,w,d){ return ex.assist ? r1(Math.max(0,w-d)) : r1(w+d); }
@@ -1689,7 +1720,18 @@ const NOTE_HARD=/\b(pain|painful|hurts?|sharp|tweak(?:ed)?|pinch(?:ed)?|strain(?
 const NOTE_SOFT=/\b(tight|sore\w*|ache\w*|elbow|shoulder|knee|wrist|hip|lower ?back|grip)\b/i;
 const NOTE_GOOD=/\b(easy|easier|smooth|fast|snappy|clean|felt good|strong|light)\b/i;
 
+/* Timed lifts run through the same rules with seconds for reps. */
 function readout(dayId, ex, week){
+  const r=readoutCore(dayId, ex, week);
+  if(kindOf(ex)==='time'){
+    r.head=r.head.replace('one more rep','a few more seconds').replace('expect fewer reps','expect a shorter hold');
+    r.why=(r.tone==='new'&&!r.last)
+      ? 'No history on this lift yet. Hold until it gets hard but your form is still clean, then stop. Whatever you log becomes the number to beat.'
+      : r.why.replace(/\breps\b/g,'seconds').replace(/\brep\b/g,'second');
+  }
+  return r;
+}
+function readoutCore(dayId, ex, week){
   const rng = repRange(ex.reps);
   const tgtRpe = ex.rpe;
   const p = prevEntry(dayId, ex.id, week);
@@ -1706,11 +1748,13 @@ function readout(dayId, ex, week){
 
   /* only another plan has this lift: start from what that work says */
   if(p&&p.plan){
-    const b=bestSet(p.e), tr=rng?rng.low:b.r;
-    const wt=ex.assist?b.w:loadable(b.est/(1+(tr+2)/30));
+    const b=bestSet(p.e), tr=rng?rng.low:b.r, k=kindOf(ex), at=b.est/(1+(tr+2)/30);
+    const wt=(k==='assist'||k==='time')?b.w:k==='bw'?Math.max(0,loadable(at-bodyweight())):loadable(at);
     return {tone:'new', last:p,
       head:'Carried over. Start here.',
-      why:'You last did this in '+planName(p.plan)+': '+fmtW(b.w)+' × '+b.r+'. This plan works '+ex.reps+', so the call is a weight that should leave about two reps in the tank. Log it and this plan takes it from there.',
+      why:'You last did this in '+planName(p.plan)+': '+fmtSet(ex,b.w,b.r)+'. '+(k==='time'
+        ? 'Start at the bottom of '+ex.reps+' seconds and build from there.'
+        : 'This plan works '+ex.reps+', so the call is a weight that should leave about two reps in the tank. Log it and this plan takes it from there.'),
       action:{wt:wt,reps:tr}};
   }
 
@@ -1721,8 +1765,9 @@ function readout(dayId, ex, week){
       action:null};
   }
 
-  const sets  = doneSets(p.e);
+  const sets  = progSets(p.e);   /* drop sets never steer the call */
   const best  = bestSet(p.e);
+  const kind  = kindOf(ex);
   const reps  = sets.map(s=>+s.r);
   const first = reps[0], last = reps[reps.length-1];
   const drop  = first - last;
@@ -1733,7 +1778,7 @@ function readout(dayId, ex, week){
   const hard  = NOTE_HARD.test(note), soft = NOTE_SOFT.test(note), good = NOTE_GOOD.test(note);
   const A     = !!ex.assist;
   const fixed = !!rng && rng.low===rng.high && !!preset().fixedTargets;
-  const inc   = increment(effLoad(p.e,best.w), ex);
+  const inc   = increment((kind==='bw'||kind==='time')?best.w:effLoad(p.e,best.w), ex);
 
   /* stalled: the last two logged weeks both missed the bottom of the range */
   let stalled=false;
@@ -1744,7 +1789,9 @@ function readout(dayId, ex, week){
   }
 
   const hold = {wt:best.w, reps:Math.min(rng?rng.high:best.r, best.r)};
-  const repUp = {wt:best.w, reps:Math.max(rng?rng.low:best.r, best.r+1)};
+  const repUp = {wt:best.w, reps:kind==='time'
+    ? Math.min(rng?rng.high:best.r+5, Math.max(rng?rng.low:best.r, best.r+5))   /* holds grow 5 seconds at a time */
+    : Math.max(rng?rng.low:best.r, best.r+1)};
   const loadUp = {wt:stepW(ex,best.w,inc), reps:rng?rng.low:best.r};
   const loadUpBig = {wt:stepW(ex,best.w,inc*2), reps:rng?rng.low:best.r};
   const backOff = {wt:scaleW(ex,best.w,0.92), reps:rng?rng.low:best.r};
@@ -1770,7 +1817,7 @@ function readout(dayId, ex, week){
   /* 4. missed the bottom on at least one set */
   if(anyBelow) return {tone:'hold', last:p,
     head:'Hold and finish the range.',
-    why:'At least one set landed under '+rng.low+' reps. Keep '+fmtW(best.w)+' until every set '+(fixed?'hits '+rng.low:'clears the bottom of the range')+', then the load moves.',
+    why:'At least one set landed under '+rng.low+' reps. Keep '+fmtLoad(ex,best.w)+' until every set '+(fixed?'hits '+rng.low:'clears the bottom of the range')+', then the load moves.',
     action:hold};
 
   /* 5. earned the jump */
@@ -1791,7 +1838,7 @@ function readout(dayId, ex, week){
   /* 6. sets falling apart is a fatigue problem, not a load problem */
   if(drop>=3) return {tone:'hold', last:p,
     head:'Same weight. Even the sets out.',
-    why:'You went '+first+' down to '+last+' across the sets. That gap is rest and fatigue, not the weight. Keep '+fmtW(best.w)+', take the full '+ex.rest+', and close the gap.',
+    why:'You went '+first+' down to '+last+' across the sets. That gap is rest and fatigue, not the weight. Keep '+fmtLoad(ex,best.w)+', take the full '+ex.rest+', and close the gap.',
     action:hold};
 
   /* 7. left too much on the table */
@@ -1803,7 +1850,7 @@ function readout(dayId, ex, week){
   /* 8. the normal week */
   return {tone:'rep', last:p,
     head:'Same weight, one more rep.',
-    why:'You are inside the range at '+fmtW(best.w)+(rpe?' and RPE '+rpe+' is where it should be':'')+
+    why:'You are inside the range at '+fmtLoad(ex,best.w)+(rpe?' and RPE '+rpe+' is where it should be':'')+
       (good?'. Your note said it moved well, so there is a rep in there':'')+
       '. Add one rep per set. Once every set hits '+(rng?rng.high:'the top')+', '+(A?'the assistance comes down.':'the weight goes up.'),
     action:repUp};
@@ -1978,9 +2025,9 @@ function liftState(i){
 }
 function renderLiftPills(){
   const box=$('lifts'); box.innerHTML='';
-  dayObj().exercises.forEach((ex,i)=>{
+  dayObj().exercises.forEach((ex,i,all)=>{
     const b=document.createElement('button');
-    b.className='lp'; b.dataset.state=liftState(i); b.dataset.i=i;
+    b.className='lp'+(ex.ss&&i<all.length-1?' ss':''); b.dataset.state=liftState(i); b.dataset.i=i;
     b.setAttribute('aria-label','Lift '+(i+1)+', '+ex.name);
     b.textContent=i+1;
     b.onclick=()=>goLift(i);
@@ -2086,6 +2133,34 @@ function fmtW(lb){
 }
 const fmtE=v=>{ const x=toU(+v||0); return isKg()&&Math.abs(x)<10?Math.round(x*10)/10:Math.round(x); };
 const fmtInc=lb=>fmtW(lb)+(isKg()?' kg':' pounds');
+/* a set the way its lift is logged: 150 × 8, BW × 10, +25 × 6, 45s */
+function fmtLoad(ex,w){ const k=kindOf(ex); return (k==='bw'||k==='time')?(+w>0?'+'+fmtW(w):'bodyweight'):fmtW(w); }
+function setParts(ex,w,r){
+  const k=kindOf(ex), a=+w>0;
+  if(k==='time') return [r+'s', a?'+'+fmtW(w):''];
+  if(k==='bw') return [a?'+'+fmtW(w):'BW', '×'+r];
+  return [fmtW(w), '×'+r];
+}
+function fmtSet(ex,w,r,tight){
+  const k=kindOf(ex), a=+w>0, x=tight?'×':' × ';
+  if(k==='time') return (a?'+'+fmtW(w)+x:'')+r+'s';
+  if(k==='bw') return (a?'+'+fmtW(w):'BW')+x+r;
+  return fmtW(w)+x+r;
+}
+function fmtSetTxt(ex,w,r){
+  const k=kindOf(ex), a=+w>0, u=UNIT();
+  if(k==='time') return (a?'+'+fmtW(w)+u+' x ':'')+r+'s';
+  if(k==='bw') return (a?'+'+fmtW(w)+u:'BW')+' x '+r;
+  return fmtW(w)+u+' x '+r;
+}
+/* a set as a chip, the small part in <i>, its type marked unless bare */
+function setChip(ex,s,bare){
+  const q=setParts(ex,s.w,s.r);
+  return q[0]+(q[1]?'<i>'+q[1]+'</i>':'')+(!bare&&s.k?'<em class="sk sk-'+s.k+'">'+s.k.toUpperCase()+'</em>':'');
+}
+/* a score: est. 1RM in the chosen unit, or a hold in seconds */
+const fmtS=(ex,v)=>kindOf(ex)==='time'?String(Math.round(+v||0)):String(fmtE(v));
+const scoreLbl=ex=>kindOf(ex)==='time'?'best hold':'est. 1RM';
 
 const libOf=ex=>ex&&ex.lib?LIBX[ex.lib]:null;
 /* a lift in any plan, by its id there */
@@ -2108,7 +2183,7 @@ function libHistory(libId){
     const sets=[[cycleNo(pid),S.logs[pid]]].concat(Object.keys(A).map(c=>[+c,(A[c]||{}).logs]));
     sets.forEach(([c,L])=>Object.keys(L||{}).forEach(w=>Object.keys(L[w]||{}).forEach(d=>Object.keys(L[w][d]||{}).forEach(x=>{
       const e=L[w][d][x], ex=exIn(pid,x);
-      if(ex&&ex.lib===libId&&hasData(e)) out.push({pid:pid,cyc:c,week:+w,dayId:d,x:x,e:e});
+      if(ex&&ex.lib===libId&&hasData(e)) out.push({pid:pid,cyc:c,week:+w,dayId:d,x:x,e:Object.assign({},e,{k:kindOf(ex)})});
     }))));
   });
   const key=h=>(h.e.d||'')+String(h.e.t||0).padStart(15,'0');
@@ -2120,9 +2195,11 @@ const rowEl=i=>$('setBox')?$('setBox').querySelector('.setrow[data-row="'+i+'"]'
 const inputEl=(i,f)=>$('setBox')?$('setBox').querySelector('input[data-i="'+i+'"][data-f="'+f+'"]'):null;
 
 function countLine(ex,d){
+  const g=ssRange(S.idx);
   return '<div class="count">LIFT <b>'+pad2(S.idx+1)+'</b> OF '+pad2(d.exercises.length)+
     '<span class="sep">/</span>'+esc(d.tab).toUpperCase()+
-    '<span class="sep">/</span><em>'+setsFor(ex)+'×'+esc(ex.reps)+'</em>'+
+    (g[1]>g[0]?'<span class="sep">/</span><em class="ss">SUPERSET '+(S.idx-g[0]+1)+' OF '+(g[1]-g[0]+1)+'</em>':'')+
+    '<span class="sep">/</span><em>'+setsFor(ex)+'×'+esc(ex.reps)+(kindOf(ex)==='time'?'s':'')+'</em>'+
     '<span class="sep">/</span>RPE <em>'+rpeFor(ex)+'</em>'+
     '<span class="sep">/</span><em>'+esc(ex.rest)+'</em>'+
     (ex.tempo?'<span class="tempo">'+esc(ex.tempo)+'</span>':'')+'</div>';
@@ -2140,26 +2217,30 @@ function renderLift(dir){
   CUR={ex,e,prev,rd,d,prevSets,rowWasDone:{}};
 
   let wi=0;
+  const K=kindOf(ex);
+  const wName=K==='assist'?' assistance':(K==='bw'||K==='time')?' added weight':' weight', rName=K==='time'?' seconds':' reps';
   const setRows=e.sets.map((s,i)=>{
     const warm=isWarm(s);
-    const label= warm ? 'W' : pad2(++wi);
+    if(!warm) ++wi;
     const ps= warm ? null : prevSets[wi-1];
     const nm= warm ? 'Warm-up' : 'Set '+wi;
     const cls='setrow'+(setDone(s)?' done':(filled(s)?' pend':''))+(warm?' warm':'');
     return '<div class="'+cls+'" data-row="'+i+'">'+
-      '<span class="setno">'+label+'</span>'+
+      (warm ? '<span class="setno">W</span>'
+            : '<button class="setno'+(s.k?' sk-'+s.k:'')+'" data-sk="'+i+'" aria-label="'+nm+', '+SK_NAME[s.k||'']+'. Tap to change the set type">'+
+              (s.k?s.k.toUpperCase():pad2(wi))+'</button>')+
       '<input inputmode="none" autocomplete="off" data-f="w" data-i="'+i+'" value="'+fmtW(s.w)+
-        '" placeholder="'+(ps?fmtW(ps.w):'—')+'" aria-label="'+nm+(ex.assist?' assistance':' weight')+'">'+
+        '" placeholder="'+(ps?fmtW(ps.w):'—')+'" aria-label="'+nm+wName+'">'+
       '<input inputmode="none" autocomplete="off" data-f="r" data-i="'+i+'" value="'+val(s.r)+
-        '" placeholder="'+(ps?ps.r:'—')+'" aria-label="'+nm+' reps">'+
+        '" placeholder="'+(ps?ps.r:'—')+'" aria-label="'+nm+rName+'">'+
       (warm ? '<span class="ghost">warm</span>'
-            : ps ? '<button class="ghost" data-ghost="'+i+'" aria-label="Use last week, '+fmtW(ps.w)+' for '+ps.r+'">'+fmtW(ps.w)+'<i>×'+ps.r+'</i></button>'
+            : ps ? '<button class="ghost" data-ghost="'+i+'" aria-label="Use last week, '+fmtSet(ex,ps.w,ps.r)+'">'+setChip(ex,ps,true)+'</button>'
                  : '<span class="ghost">—</span>')+
       '<button class="ck" data-ck="'+i+'" aria-label="Log '+nm+'"><svg viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7"/></svg></button>'+
     '</div>';
   }).join('');
 
-  const callV = rd.action ? fmtW(rd.action.wt)+' × '+rd.action.reps : (rd.tone==='new'?'your call':'—');
+  const callV = rd.action ? fmtSet(ex,rd.action.wt,rd.action.reps) : (rd.tone==='new'?'your call':'—');
 
   main.innerHTML=
   '<div class="view" style="--dir:'+((dir||0)>=0?'16px':'-16px')+'">'+
@@ -2178,7 +2259,7 @@ function renderLift(dir){
     '<div class="callx" id="callx"><div class="callx-in">'+
       '<p class="call-why">'+esc(rd.why+(ex.assist&&!(+S.bw>0)?' Add your bodyweight under Program › Data and this lift gets a real 1RM.':''))+'</p>'+
       (prev?'<div class="read-last"><div class="read-lbl">Last time / '+wkLabel(prev)+'</div>'+
-        '<div class="read-sets">'+prevSets.map(s=>'<span class="rset">'+fmtW(s.w)+'<i>×'+s.r+'</i></span>').join('')+
+        '<div class="read-sets">'+prevSets.map(s=>'<span class="rset">'+setChip(ex,s)+'</span>').join('')+
         (prev.e.rpe?'<span class="rrpe">RPE '+prev.e.rpe+'</span>':'')+'</div>'+
         ((prev.e.note||'').trim()?'<div class="read-note">“'+esc(prev.e.note.trim())+'”</div>':'')+
       '</div>':'')+
@@ -2193,7 +2274,7 @@ function renderLift(dir){
     '</div>'+
 
     '<div class="setcard" id="setcard">'+
-      '<div class="sethead"><span>Set</span><span>'+(ex.assist?'Assist':'Weight')+'</span><span>Reps</span><span>Last</span><span></span></div>'+
+      '<div class="sethead"><span>Set</span><span>'+(K==='assist'?'Assist':(K==='bw'||K==='time')?'Added':'Weight')+'</span><span>'+(K==='time'?'Secs':'Reps')+'</span><span>Last</span><span></span></div>'+
       '<div id="setBox">'+setRows+'</div>'+
       '<div class="setctl">'+
         '<button class="chip" id="addSet">+ Set</button>'+
@@ -2244,6 +2325,18 @@ function renderLift(dir){
     openPad(+t.dataset.i,t.dataset.f);
   });
   box.addEventListener('click',ev=>{
+    /* the set number: normal, to failure, drop set, round again */
+    const sk=ev.target.closest('[data-sk]');
+    if(sk){
+      const i=+sk.dataset.sk, s=e.sets[i]; if(!s) return;
+      s.k=!s.k?'f':s.k==='f'?'d':''; if(!s.k) delete s.k;
+      e.t=Date.now(); save(); buzz(8);
+      sk.textContent=s.k?s.k.toUpperCase():pad2(workNo(i));
+      sk.className='setno'+(s.k?' sk-'+s.k:'');
+      sk.setAttribute('aria-label','Set '+workNo(i)+', '+SK_NAME[s.k||'']+'. Tap to change the set type');
+      toast('Set '+pad2(workNo(i))+' · '+SK_NAME[s.k||'']);
+      return;
+    }
     const g=ev.target.closest('[data-ghost]');
     if(g){ const i=+g.dataset.ghost, ps=CUR.prevSets[workIndex(i)]; if(ps){ fillRow(i,ps.w,ps.r,true); buzz(10); } return; }
     const c=ev.target.closest('[data-ck]');
@@ -2268,7 +2361,7 @@ function renderLift(dir){
   if(bt) bt.onclick=()=>{
     const i=nextOpenRow(-1); if(i==null){ toast('All sets logged'); buzz(6); return; }
     fillRow(i,+bt.dataset.wt,+bt.dataset.reps,true); buzz(12);
-    toast('Set '+pad2(workNo(i))+' logged · '+fmtW(+bt.dataset.wt)+' × '+bt.dataset.reps);
+    toast('Set '+pad2(workNo(i))+' logged · '+fmtSet(ex,+bt.dataset.wt,+bt.dataset.reps));
   };
 
   const ht=$('histT');
@@ -2281,6 +2374,30 @@ function renderLift(dir){
   if(lt){ lt.setAttribute('role','button'); lt.setAttribute('tabindex','0'); lt.setAttribute('aria-label',ex.name+'. Form cue and every time you have logged it');
     lt.onclick=()=>showLift(ex); lt.onkeydown=ev=>{ if(ev.key==='Enter'||ev.key===' '){ ev.preventDefault(); showLift(ex); } }; }
   const ha=$('histAll'); if(ha) ha.onclick=()=>showLift(ex);
+}
+
+/* ---- SUPERSETS ----
+   ex.ss links a lift to the one after it; a run of linked lifts is one
+   group. Log a set and you go straight to the next lift in the group;
+   after the last one the rest clock runs and you go back to the first
+   lift that still has sets left.                                         */
+function ssRange(i){
+  const L=dayObj().exercises; let a=i, b=i;
+  while(a>0&&L[a-1]&&L[a-1].ss) a--;
+  while(b<L.length-1&&L[b]&&L[b].ss) b++;
+  return [a,b];
+}
+function setsLeft(i){
+  const ex=dayObj().exercises[i]; if(!ex) return 0;
+  const e=entry(S.week,S.day,ex.id,false);
+  return Math.max(0,((e&&e.n)||setsFor(ex))-doneSets(e).length);
+}
+/* after a set on lift i: where to go, and whether this is the rest */
+function ssAfterLog(i){
+  const g=ssRange(i); if(g[0]===g[1]) return {go:null,rest:true};
+  for(let k=i+1;k<=g[1];k++) if(setsLeft(k)>0) return {go:k,rest:false};
+  for(let k=g[0];k<i;k++) if(setsLeft(k)>0) return {go:k,rest:true};
+  return {go:null,rest:true};
 }
 
 /* ---- set helpers (all act on CUR) ---- */
@@ -2357,8 +2474,20 @@ function commitRow(i,advance){
     toast('Best yet on '+CUR.ex.name,true);
   }
   const auto=S.timerMode==='auto';
-  if(auto) startTimer(restSeconds(CUR.ex.rest),CUR.ex.name);
+  const ss=advance!==false?ssAfterLog(S.idx):{go:null,rest:true};
+  if(auto&&ss.rest) startTimer(restSeconds(CUR.ex.rest),CUR.ex.name);
   markNext();
+  if(ss.go!=null){
+    /* superset: on to the partner. The pad follows when no rest starts. */
+    const keep=PAD.on&&PAD.i===i&&!(auto&&ss.rest), to=ss.go;
+    if(PAD.on) closePad(true);
+    setTimeout(()=>{
+      if(S.tab!=='train'||S.idx===to) return;
+      goLift(to); toast('Superset · '+lift().name);
+      if(keep){ const n=nextOpenRow(-1); if(n!=null) focusField(n,'w'); }
+    },280);
+    return true;
+  }
   if(advance!==false&&PAD.on&&PAD.i===i){
     const nxt=nextOpenRow(i);
     if(nxt!=null&&!auto) focusField(nxt,'w'); else closePad(true);
@@ -2455,10 +2584,10 @@ function paintPad(){
   if(!CUR||PAD.i==null) return;
   const s=CUR.e.sets[PAD.i]; if(!s) return;
   const warm=isWarm(s), nm=warm?'Warm-up':'Set '+pad2(workNo(PAD.i));
-  $('padLbl').textContent=(warm?'W':pad2(workNo(PAD.i)))+' '+(PAD.f==='w'?(CUR.ex.assist?'Assist':'Weight')+' · '+UNIT():'Reps');
+  $('padLbl').textContent=(warm?'W':pad2(workNo(PAD.i)))+' '+(PAD.f==='w'?({assist:'Assist',bw:'Added',time:'Added'}[kindOf(CUR.ex)]||'Weight')+' · '+UNIT():(kindOf(CUR.ex)==='time'?'Seconds':'Reps'));
   const C=$('padCall');
   const a=CUR.rd.action;
-  C.hidden=!a||warm; if(a&&!warm){ C.innerHTML='Call <b>'+fmtW(a.wt)+'×'+a.reps+'</b>'; C.onclick=()=>{ fillRow(PAD.i,a.wt,a.reps,true); buzz(10); }; }
+  C.hidden=!a||warm; if(a&&!warm){ C.innerHTML='Call <b>'+fmtSet(CUR.ex,a.wt,a.reps,true)+'</b>'; C.onclick=()=>{ fillRow(PAD.i,a.wt,a.reps,true); buzz(10); }; }
   /* the big key says what it does next: move to reps, or close out the set */
   let nextHTML;
   if(PAD.f==='w') nextHTML='Reps →';
@@ -2468,7 +2597,7 @@ function paintPad(){
   const keys=['1','2','3','4','5','6','7','8','9',(PAD.f==='w'?'.':''),'0','bs'];
   $('padGrid').innerHTML=
     '<button class="pk pk-next" data-k="next">'+nextHTML+'</button>'+
-    '<button class="pk pk-rep" data-k="rep"'+(last?'':' disabled')+' aria-label="Repeat the set you just did">Repeat<i>'+(last?fmtW(last.w)+'×'+last.r:'—')+'</i></button>'+
+    '<button class="pk pk-rep" data-k="rep"'+(last?'':' disabled')+' aria-label="Repeat the set you just did">Repeat<i>'+(last?fmtSet(CUR.ex,last.w,last.r,true):'—')+'</i></button>'+
     keys.map(k=>{
       if(k==='') return '<span class="pk blank" aria-hidden="true"></span>';
       if(k==='bs') return '<button class="pk" data-k="bs" aria-label="Delete, hold to clear">'+BS+'</button>';
@@ -2545,9 +2674,9 @@ function paintGauge(ex,prev,e){
     notch.style.left='-3px';
     fill.style.width=now?'100%':'0%';
     fill.className='g2fill'+(now?' beat':'');
-    gL.textContent=now?'Est. 1RM '+fmtE(now)+' · baseline':'First time on this lift';
-    dN.textContent=now?String(fmtE(now)):'—'; dN.className=now?'':'flat';
-    dL.textContent=now?'est. 1RM':'log a set';
+    gL.textContent=now?(kindOf(ex)==='time'?'Best hold ':'Est. 1RM ')+fmtS(ex,now)+' · baseline':'First time on this lift';
+    dN.textContent=now?fmtS(ex,now):'—'; dN.className=now?'':'flat';
+    dL.textContent=now?scoreLbl(ex):'log a set';
     return;
   }
   const max=Math.max(before*1.28, now*1.06, before+1);
@@ -2555,17 +2684,17 @@ function paintGauge(ex,prev,e){
   fill.style.width=Math.min(100,(now/max)*100)+'%';
   const beat=now>before;
   fill.className='g2fill'+(pb?' pb':(beat?' beat':''));
-  gL.textContent='vs '+wkShort(prev)+(prev.e&&prev.e.d?' · '+fmtShort(prev.e.d):'')+' · '+fmtE(before)+' est. 1RM'+(now?' → '+fmtE(now):'');
+  gL.textContent='vs '+wkShort(prev)+(prev.e&&prev.e.d?' · '+fmtShort(prev.e.d):'')+' · '+fmtS(ex,before)+' '+scoreLbl(ex)+(now?' → '+fmtS(ex,now):'');
   if(beat&&!wasBeat){
     g.classList.add('flash'); setTimeout(()=>g.classList.remove('flash'),520);
     const t=$('liftTitle'); if(t){ t.classList.remove('beat'); void t.offsetWidth; t.classList.add('beat'); t.classList.toggle('pbgold',pb); }
   }
   const diff=now-before;
   if(!now){ dN.textContent='—'; dN.className='flat'; dL.textContent='log a set'; }
-  else if(pb){ dN.textContent='+'+fmtE(diff); dN.className='pb'; dL.textContent='best yet'; }
-  else if(diff>0){ dN.textContent='+'+fmtE(diff); dN.className=''; dL.textContent='over '+wkShort(prev); }
+  else if(pb){ dN.textContent='+'+fmtS(ex,diff); dN.className='pb'; dL.textContent='best yet'; }
+  else if(diff>0){ dN.textContent='+'+fmtS(ex,diff); dN.className=''; dL.textContent='over '+wkShort(prev); }
   else if(diff===0){ dN.textContent='='; dN.className='flat'; dL.textContent='matched '+wkShort(prev); }
-  else { dN.textContent=String(fmtE(diff)); dN.className='flat'; dL.textContent='under '+wkShort(prev); }
+  else { dN.textContent=fmtS(ex,diff); dN.className='flat'; dL.textContent='under '+wkShort(prev); }
 }
 function histHTML(ex){
   const rows=[];
@@ -2581,18 +2710,18 @@ function histHTML(ex){
   let prev=null;
   const body=rows.map(r=>{
     const est=r.b.est, d=prev===null?null:est-prev; prev=est;
-    const arrow=d===null?'':d>0?'<i class="up">+'+fmtE(d)+'</i>':d<0?'<i class="dn">'+fmtE(d)+'</i>':'<i>=</i>';
+    const arrow=d===null?'':d>0?'<i class="up">+'+fmtS(ex,d)+'</i>':d<0?'<i class="dn">'+fmtS(ex,d)+'</i>':'<i>=</i>';
     const n=doneSets(r.e).length;
     const note=r.e.note?'<div class="hnote">'+esc(r.e.note)+'</div>':'';
     return '<div class="hrow"><span class="hw">WK '+pad2(r.w)+'</span>'+
-      '<span class="hv">'+fmtW(r.b.w)+' × '+r.b.r+'<span style="color:var(--faint)"> · '+n+' set'+(n>1?'s':'')+
+      '<span class="hv">'+fmtSet(ex,r.b.w,r.b.r)+'<span style="color:var(--faint)"> · '+n+' set'+(n>1?'s':'')+
       (r.e.rpe?' · RPE '+r.e.rpe:'')+'</span></span>'+
-      '<span class="he">'+fmtE(est)+arrow+'</span></div>'+note;
+      '<span class="he">'+fmtS(ex,est)+arrow+'</span></div>'+note;
   }).join('');
   const last=rows[rows.length-1], pl=rows.length>1?rows[rows.length-2]:null;
   const dd=pl?last.b.est-pl.b.est:null;
-  const peek='WK '+pad2(last.w)+' <b>'+fmtW(last.b.w)+'×'+last.b.r+'</b> · '+fmtE(last.b.est)+
-    (dd===null?'':dd>0?' <span class="up">+'+fmtE(dd)+'</span>':dd<0?' <span class="dn">'+fmtE(dd)+'</span>':' =')+
+  const peek='WK '+pad2(last.w)+' <b>'+fmtSet(ex,last.b.w,last.b.r,true)+'</b> · '+fmtS(ex,last.b.est)+
+    (dd===null?'':dd>0?' <span class="up">+'+fmtS(ex,dd)+'</span>':dd<0?' <span class="dn">'+fmtS(ex,dd)+'</span>':' =')+
     ' · '+rows.length+' wk'+(rows.length>1?'s':'');
   return head+peek+'</span><span class="chev">'+CHEV+'</span></button>'+
     '<div class="hist-b" id="histB">'+body+HIST_ALL+'</div></div>';
@@ -2654,7 +2783,7 @@ function sessionCard(x){
   const P=S.programs[x.pid], d=P&&P.days.find(y=>y.id===x.dayId);
   const exName=id=>{ for(const dd of (P?P.days:[])){ const f=dd.exercises.find(y=>y.id===id); if(f) return f.name; } return id; };
   const plan=(PRESETS[x.pid]&&PRESETS[x.pid].name)||(P&&P.name)||'';
-  const rows=x.lifts.map(l=>{ const b=bestSet(l.e); return '<div class="cal-l"><span>'+esc(exName(l.x))+'</span><b>'+(b?fmtW(b.w)+' × '+b.r:'')+'</b><i>'+doneSets(l.e).length+' sets</i></div>'; }).join('');
+  const rows=x.lifts.map(l=>{ const b=bestSet(l.e); return '<div class="cal-l"><span>'+esc(exName(l.x))+'</span><b>'+(b?fmtSet(exById(l.x),b.w,b.r):'')+'</b><i>'+doneSets(l.e).length+' sets</i></div>'; }).join('');
   const open=x.pid===S.pid&&x.cyc===cycleNo();
   return '<div class="cal-s"><div class="cal-sh"><b>'+esc(d?d.tab:x.dayId)+'</b><span>'+esc(plan)+' · '+(x.cyc>1?'cycle '+x.cyc+' · ':'')+'week '+x.week+'</span></div>'+rows+
     (open?'<button class="chip cal-go" data-go="'+x.week+'|'+esc(x.dayId)+'">Open this day</button>':'')+'</div>';
@@ -2726,7 +2855,7 @@ function renderWeeksInner(viewing){
       const e=entry(w,d.id,ex.id,false), b=bestSet(e), n=doneSets(e).length, pb=b&&isPB(d.id,ex.id,w);
       grid+='<button class="wkcell wkval'+(b?' on':'')+((!viewing&&w===S.week)?' now':'')+(pb?' pb':'')+
         '" data-w="'+w+'" data-i="'+i+'" aria-label="'+esc(ex.name)+' week '+w+'">'+
-        (b? fmtW(b.w)+'<i>×'+b.r+' · '+n+'s</i>' : '·')+'</button>';
+        (b? setParts(ex,b.w,b.r)[0]+'<i>'+setParts(ex,b.w,b.r)[1]+' · '+n+'s</i>' : '·')+'</button>';
     }
   });
   grid+='<div class="wkcell wkname wkfoot">Logged</div>';
@@ -2776,13 +2905,13 @@ function renderBoard(){
   days().forEach(d=>d.exercises.forEach(ex=>{
     const s=seriesFor(d.id,ex.id);
     if(s.length){ let b=s[0]; s.forEach(p=>{ if(p.est>b.est) b=p; });
-      recs.push({name:ex.name,est:b.est,week:b.week,wt:b.wt,reps:b.reps}); }
+      recs.push({name:ex.name,ex:ex,est:b.est,week:b.week,wt:b.wt,reps:b.reps}); }
   }));
   recs.sort((a,b)=>b.est-a.est);
   const recRows=recs.slice(0,8).map((p,i)=>
     '<div class="prrow" style="animation-delay:'+(0.25+i*0.05).toFixed(2)+'s"><div><div class="prname">'+esc(p.name)+'</div>'+
-    '<div class="prmeta">Week '+p.week+' / '+fmtW(p.wt)+' × '+p.reps+'</div></div>'+
-    '<div class="prval">'+fmtE(p.est)+'</div></div>').join('');
+    '<div class="prmeta">Week '+p.week+' / '+fmtSet(p.ex,p.wt,p.reps)+'</div></div>'+
+    '<div class="prval">'+fmtS(p.ex,p.est)+'</div></div>').join('');
 
   $('main').innerHTML='<div class="view"><div class="count">WEEK '+pad2(S.week)+'<span class="sep">/</span>VOLUME</div>'+
     '<h1 id="liftTitle" class="display">Board</h1>'+
@@ -2835,9 +2964,9 @@ function renderTrends(){
     }
     const dv=s[s.length-1].est-s[0].est, cls=dv>0?'':(dv<0?'down':'flat');
     cards+='<div class="trend"'+dl+'><div class="th"><b>'+esc(ex.name)+'</b>'+
-      '<span class="d '+cls+'">'+(dv>0?'+':'')+fmtE(dv)+' '+UNIT()+' since wk '+s[0].week+'</span></div>'+
+      '<span class="d '+cls+'">'+(dv>0?'+':'')+fmtS(ex,dv)+(kindOf(ex)==='time'?'s':' '+UNIT())+' since wk '+s[0].week+'</span></div>'+
       sparkSVG(s)+'<div class="tnums">'+
-      s.map(p=>'<span>wk'+p.week+' <b>'+fmtW(p.wt)+'×'+p.reps+'</b></span>').join('')+'</div></div>';
+      s.map(p=>'<span>wk'+p.week+' <b>'+fmtSet(ex,p.wt,p.reps,true)+'</b></span>').join('')+'</div></div>';
   }));
   $('main').innerHTML='<div class="view"><div class="count">WHOLE BLOCK<span class="sep">/</span>MAIN LIFTS</div>'+
     '<h1 id="liftTitle" class="display">Trends</h1>'+
@@ -2912,12 +3041,13 @@ function editHTML(){
         '<div class="edcell"><label>Rest</label><input type="text" data-ed="rest" data-id="'+ex.id+'" value="'+esc(ex.rest)+'"></div>'+
       '</div><div class="edacts">'+
         '<button class="chip'+(ex.main?' on':'')+'" data-ed="main" data-id="'+ex.id+'">Main</button>'+
-        '<button class="chip'+(ex.assist?' on':'')+'" data-ed="assist" data-id="'+ex.id+'" aria-label="Assisted machine: less weight is progress">Assisted</button>'+
+        '<button class="chip'+(kindOf(ex)!=='load'?' on':'')+'" data-ed="kind" data-id="'+ex.id+'" aria-label="Logged as '+KIND_NAME[kindOf(ex)]+'. Change how this lift is logged">Type · '+KIND_NAME[kindOf(ex)]+'</button>'+
+        '<button class="chip'+(ex.ss?' on':'')+'" data-ed="ss" data-id="'+ex.id+'"'+(i===d.exercises.length-1?' disabled':'')+' aria-label="Superset with the next lift">Superset</button>'+
         '<button class="chip" data-ed="up" data-id="'+ex.id+'"'+(i===0?' disabled':'')+'>Up</button>'+
         '<button class="chip" data-ed="down" data-id="'+ex.id+'"'+(i===d.exercises.length-1?' disabled':'')+'>Down</button>'+
         '<button class="chip" data-ed="move" data-id="'+ex.id+'"'+(days().length<2?' disabled':'')+'>Move</button>'+
         '<button class="chip warn" data-ed="del" data-id="'+ex.id+'">Delete</button>'+
-      '</div></div>').join('');
+      '</div>'+(ex.ss&&d.exercises[i+1]?'<div class="edss">Superset with '+esc(d.exercises[i+1].name)+'</div>':'')+'</div>').join('');
   const stale = prog().stale
     ? '<div class="notice" style="margin:0 0 18px"><b>This plan was updated.</b> '+
       'You have your own changes, so yours was kept and the update was not applied. '+
@@ -3036,6 +3166,11 @@ function guideHTML(){
     '<p>Double progression. Add a rep inside the range until every set hits the top, then add load and drop back to the bottom. The target row does the math from your best set last week. On deload weeks it suggests 90 percent instead.</p>'+
     '<p>Jumps scale with the lift: '+(isKg()?'5 kg on heavy barbell work, 2.5 on lighter barbell and machines, 1.25 on cables and isolation.':'10 pounds on heavy barbell work, 5 on lighter barbell and machines, 2.5 on cables and isolation.')+'</p>'+
 
+    '<h3>Set types and supersets</h3>'+
+    '<p>Tap a set number to mark it F, to failure (AMRAP), or D, a drop set. Both count toward your volume and bests. Drop sets never steer the call.</p>'+
+    '<p>Under Edit, Superset links a lift to the one after it. Log a set and the app takes you to the partner, then back, with the rest after each round.</p>'+
+    '<p>Bodyweight lifts log what you add, 0 for none. Timed lifts log seconds. Change either under Edit.</p>'+
+
     '<h3>Reading the Board</h3>'+
     '<ul>'+
     '<li>It counts the sets you completed, so the number moves as you log rather than jumping when you finish a lift.</li>'+
@@ -3089,10 +3224,10 @@ function wireProgram(){
           if(!L) return;
           const big=!L.custom&&(L.eq==='bb'||L.eq==='tb'||/squat|press|deadlift|row|pull-up|chin-up|dip/i.test(L.name));
           const x={id:'custom'+Date.now().toString(36),name:L.custom?(L.name||'New exercise'):L.name,
-            sets:3,reps:L.kind==='time'?'30-60':(L.kind==='dist'?'20-40':(big?'6-10':'10-15')),rpe:8,
+            sets:3,reps:L.kind==='time'?'30-60':(big?'6-10':'10-15'),rpe:8,
             rest:big?'2 min':'90 sec',m:L.custom?{}:Object.assign({},L.m)};
           if(L.custom){ const m=libMatch(x.name); if(m) x.lib=m; }
-          else { x.lib=L.id; if(L.eq==='bb') x.bar=45; if(L.kind==='assist') x.assist=true; }
+          else { x.lib=L.id; if(L.eq==='bb') x.bar=45; if(L.kind==='assist') x.assist=true; if(L.kind==='bw'||L.kind==='time') x.kind=L.kind; }
           d.exercises.push(x);
           prog().edited=true; buzz(12); save(); renderProgram(); toast(x.name+' added');
         });
@@ -3115,6 +3250,26 @@ function wireProgram(){
           if(moveLift(d.id,xid,to)){ buzz(10); renderProgram(); toast('Moved to '+getDay(to).tab); }
         });
         return;
+      }
+      if(act==='kind'){
+        const x=d.exercises[idx];
+        choose({title:'How do you log '+x.name+'?', body:'Sets you already logged stay as they are and are read the new way.',
+          options:[{label:'Weight on the bar or stack',value:'load'},{label:'Bodyweight, plus anything added',value:'bw'},
+                   {label:'Assisted, less help is progress',value:'assist'},{label:'Timed, in seconds',value:'time'}]}).then(v=>{
+          if(!v||v===kindOf(x)) return;
+          x.assist=v==='assist'; if(!x.assist) delete x.assist;
+          if(v==='bw'||v==='time') x.kind=v; else delete x.kind;
+          if(v==='time'){ const r=repRange(x.reps); if(r&&r.high<=20) x.reps='30-60'; }
+          if((v==='assist'||v==='bw')&&!(+S.bw>0)) toast('Add your bodyweight under Data to score it');
+          else toast(x.name+' · '+KIND_NAME[v]);
+          prog().edited=true; buzz(10); save(); renderProgram();
+        });
+        return;
+      }
+      if(act==='ss'){
+        const x=d.exercises[idx], nx=d.exercises[idx+1]; if(!nx) return;
+        x.ss=!x.ss; if(!x.ss) delete x.ss;
+        toast(x.ss?'Superset with '+nx.name:'Superset off');
       }
       if(act==='main') d.exercises[idx].main=!d.exercises[idx].main;
       if(act==='assist'){
@@ -3194,6 +3349,8 @@ function wireProgram(){
    The app is called Receipts, so the day summary is one: ink on paper,
    printed top to bottom, torn off at the end, shareable as an image.  */
 const fmtN=n=>Number(n).toLocaleString('en-US');
+/* a receipt line's sets: 150 × 8 · 3s, or 3 × 45s for a timed lift */
+const rcptSet=r=>kindOf(r.ex)==='time'?r.n+' × '+fmtSet(r.ex,r.wt,r.reps):fmtSet(r.ex,r.wt,r.reps)+' · '+r.n+'s';
 function daySummary(){
   const d=dayObj(), rows=[];
   let lifts=0,beat=0,tons=0,sets=0,pbs=0,bestJump=null;
@@ -3206,7 +3363,7 @@ function daySummary(){
     const diff=pb0?b.est-pb0.est:null;
     if(diff>0){ beat++; if(!bestJump||diff>bestJump.diff) bestJump={name:ex.name,diff}; }
     const pb=isPB(S.day,ex.id,S.week); if(pb) pbs++;
-    rows.push({name:ex.name,wt:b.w,reps:b.r,n:doneSets(e).length,diff,pb});
+    rows.push({name:ex.name,ex:ex,wt:b.w,reps:b.r,n:doneSets(e).length,diff,pb});
   });
   return {lifts,total:d.exercises.length,beat,tons,sets,rows,bestJump,pbs};
 }
@@ -3261,13 +3418,13 @@ function showSummary(){
 
   const rows=s.rows.map((r,i)=>{
     const dt=r.diff===null?'<span class="dt">new</span>'
-      :r.diff>0?'<span class="dt up">+'+fmtE(r.diff)+'</span>'
-      :r.diff===0?'<span class="dt">=</span>':'<span class="dt">'+fmtE(r.diff)+'</span>';
+      :r.diff>0?'<span class="dt up">+'+fmtS(r.ex,r.diff)+'</span>'
+      :r.diff===0?'<span class="dt">=</span>':'<span class="dt">'+fmtS(r.ex,r.diff)+'</span>';
     /* the BEST mark sits in the margin under the delta, so long lift names
        wrap by word and never fight it for room */
     return '<div class="p-row" style="animation-delay:'+(0.45+i*0.07).toFixed(2)+'s">'+
       '<span class="nm">'+esc(r.name)+'</span>'+
-      '<span class="sc">'+fmtW(r.wt)+' × '+r.reps+' · '+r.n+'s</span>'+
+      '<span class="sc">'+rcptSet(r)+'</span>'+
       dt.replace('</span>',(r.pb?'<em>best</em>':'')+'</span>')+'</div>';
   }).join('');
   const date=new Date().toLocaleDateString([], {month:'short',day:'numeric',year:'numeric'});
@@ -3300,8 +3457,8 @@ function showSummary(){
   if(s.pbs){ setTimeout(()=>{ const t=$('sumTitle'); if(t){ const r=t.getBoundingClientRect(); burstAt(r.left+Math.min(r.width,200)/2,r.top+r.height/2); } },500); }
 
   const text=[d.tab+' / Week '+S.week+' of '+WEEKS+' / '+PHASE[S.week].k]
-    .concat(s.rows.map(r=>r.name+'  '+fmtW(r.wt)+UNIT()+' x '+r.reps+' x '+r.n+' sets'+
-      (r.diff>0?'  (+'+fmtE(r.diff)+')':'')+(r.pb?'  BEST':'')))
+    .concat(s.rows.map(r=>r.name+'  '+fmtSetTxt(r.ex,r.wt,r.reps)+' x '+r.n+' sets'+
+      (r.diff>0?'  (+'+fmtS(r.ex,r.diff)+')':'')+(r.pb?'  BEST':'')))
     .concat([s.sets+' sets · '+fmtN(fmtE(s.tons))+' '+UNIT()+' moved']).join('\n');
 
   $('sumDone').onclick=()=>{
@@ -3382,9 +3539,9 @@ function receiptPNG(s,d,head,lede,date){
         x.fillText(nm,P,y);
         if(r.pb){ const nw=x.measureText(nm).width; mono(18,600); x.strokeStyle='#0B0B0B'; x.lineWidth=2; x.strokeRect(P+nw+16,y-24,86,32); x.fillText('BEST',P+nw+28,y-2); }
         mono(24,500); x.fillStyle='#6B675F'; x.textAlign='right';
-        x.fillText(fmtW(r.wt)+' × '+r.reps+' · '+r.n+'s',W-P-130,y);
+        x.fillText(rcptSet(r),W-P-130,y);
         x.fillStyle=r.diff>0?'#0B0B0B':'#6B675F'; mono(24,r.diff>0?700:500);
-        x.fillText(r.diff===null?'new':r.diff>0?'+'+fmtE(r.diff):r.diff===0?'=':String(fmtE(r.diff)),W-P,y);
+        x.fillText(r.diff===null?'new':r.diff>0?'+'+fmtS(r.ex,r.diff):r.diff===0?'=':fmtS(r.ex,r.diff),W-P,y);
         x.textAlign='left';
         x.fillStyle='rgba(11,11,11,.3)'; for(let k=P;k<W-P;k+=12) x.fillRect(k,y+22,4,2);
         y+=rowH;
@@ -3430,7 +3587,7 @@ function paintDockSub(){
   const i=nextOpenRow(-1);
   if(i==null){ el.innerHTML='All sets logged · <b>'+esc($('dNext').textContent)+'</b>'; return; }
   const ps=CUR.prevSets[workIndex(i)], a=CUR.rd.action;
-  const tgt = a ? fmtW(a.wt)+' × '+a.reps : ps ? fmtW(ps.w)+' × '+ps.r : '';
+  const tgt = a ? fmtSet(CUR.ex,a.wt,a.reps) : ps ? fmtSet(CUR.ex,ps.w,ps.r) : '';
   el.innerHTML='Next · <b>set '+workNo(i)+'</b>'+(tgt?' · '+tgt:'');
 }
 function startTimer(sec,name){
@@ -4002,17 +4159,17 @@ function showLift(ex){
   const rows=hist.slice(0,60).map(h=>{ const b=bestSet(h.e);
     return '<div class="lh"><span class="lh-d">'+(h.e.d?esc(fmtShort(h.e.d)):'—')+'</span>'+
       '<span class="lh-p">'+(many?esc(planName(h.pid))+' · ':'')+(h.cyc>1?'C'+h.cyc+' ':'')+'wk '+h.week+'</span>'+
-      '<b>'+(b?fmtW(b.w)+' × '+b.r:'')+'</b><i>'+(b?fmtE(b.est):'')+'</i></div>'; }).join('');
+      '<b>'+(b?fmtSet(ex,b.w,b.r):'')+'</b><i>'+(b?fmtS(ex,b.est):'')+'</i></div>'; }).join('');
   const best=hist.reduce((m,h)=>{ const b=bestSet(h.e); return b&&(!m||b.est>m.est)?b:m; },null);
   $('shLiftIn').innerHTML=
     '<div class="lbl">'+esc((L?EQN[L.eq]:'Your own lift')+(mus.length?' · '+mus.join(', '):''))+'</div>'+
     '<h2 class="lsh-t" id="shLiftT">'+esc(ex.name)+'</h2>'+
     (L&&L.cue?'<p class="lsh-cue">'+esc(L.cue)+'</p>':'')+
-    (best?'<div class="lsh-best"><span class="lbl">Best ever</span><b>'+fmtW(best.w)+' × '+best.r+'</b><i>'+fmtE(best.est)+' est. 1RM</i></div>':'')+
+    (best?'<div class="lsh-best"><span class="lbl">Best ever</span><b>'+fmtSet(ex,best.w,best.r)+'</b><i>'+fmtS(ex,best.est)+' '+scoreLbl(ex)+'</i></div>':'')+
     '<div class="sub-h"><b>Every time</b><span class="lbl">'+hist.length+' logged</span></div>'+
-    (rows?'<div class="lh lh-h"><span>Date</span><span>When</span><span>Best set</span><span>1RM</span></div>'+rows
+    (rows?'<div class="lh lh-h"><span>Date</span><span>When</span><span>Best set</span><span>'+(kindOf(ex)==='time'?'Hold':'1RM')+'</span></div>'+rows
          :'<p class="cal-empty">Nothing logged yet. Every set you log shows up here, whatever plan it was in.</p>')+
-    '<p class="lsh-note">Est. 1RM is worked out from your best set. Use it to compare weeks, not as a max to go test.</p>';
+    (kindOf(ex)==='time'?'':'<p class="lsh-note">Est. 1RM is worked out from your best set. Use it to compare weeks, not as a max to go test.</p>');
   $('shLift').scrollTop=0;
   $('scrim').classList.add('on'); $('shLift').classList.add('on'); buzz(8);
 }
@@ -4027,7 +4184,8 @@ function moveLift(fromId,exId,toId){
   const from=getDay(fromId), to=getDay(toId); if(!from||!to) return false;
   if(to.exercises.some(x=>x.id===exId)){ toast('That day already has this lift'); return false; }
   const i=from.exercises.findIndex(x=>x.id===exId); if(i<0) return false;
-  to.exercises.push(from.exercises.splice(i,1)[0]);
+  const mv=from.exercises.splice(i,1)[0]; delete mv.ss;   /* a superset does not travel */
+  to.exercises.push(mv);
   const L=S.logs[S.pid]||{};
   Object.keys(L).forEach(w=>{
     const W=L[w]; if(!W||!W[fromId]||!W[fromId][exId]) return;

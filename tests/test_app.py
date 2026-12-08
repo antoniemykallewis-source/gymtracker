@@ -269,6 +269,86 @@ def main():
         check(not errors, 'no JS errors (library, kg): %s' % errors[:3])
         ctx.close()
 
+        # ---------- set types, bodyweight and timed lifts, supersets ----------
+        ctx, pg, errors, _ = new_page(b)
+        pg.goto(url); pg.wait_for_timeout(700)
+        J = pg.evaluate
+        J("""(()=>{ switchPlan('heavy-rotation'); S.tab='train'; S.week=6; S.day=days()[0].id; S.idx=1; S.timerMode='auto';
+            const L=S.logs['heavy-rotation']; delete (L['6']||{})[S.day]; save(); renderAll(); })()""")
+        pg.wait_for_timeout(300)
+        # set types
+        J("document.querySelector('[data-sk=\"2\"]').click()"); pg.wait_for_timeout(150)
+        check(J("CUR.e.sets[2].k")=='f' and J("document.querySelector('[data-sk=\"2\"]').textContent")=='F', 'tapping a set number marks it to failure')
+        J("document.querySelector('[data-sk=\"2\"]').click()"); pg.wait_for_timeout(150)
+        check(J("CUR.e.sets[2].k")=='d', 'again marks it a drop set')
+        J("document.querySelector('[data-sk=\"2\"]').click()"); pg.wait_for_timeout(150)
+        check(J("CUR.e.sets[2].k===undefined && document.querySelector('[data-sk=\"2\"]').textContent==='02'"), 'and again puts it back')
+        rd = J("""(()=>{ const ex=days()[0].exercises[1], d=days()[0].id, L=S.logs['heavy-rotation'];
+            L['5']=L['5']||{}; L['5'][d]=L['5'][d]||{};
+            L['5'][d][ex.id]={x:ex.id,sets:[{w:60,r:10},{w:60,r:10},{w:60,r:10},{w:40,r:6,k:'d'}],t:Date.now()-86400000,d:localDate(Date.now()-86400000)};
+            const r=readout(d,ex,6); return {tone:r.tone,wt:r.action&&r.action.wt}; })()""")
+        check(rd['tone']=='up' and rd['wt']>60, 'a drop set under the range does not hold back the jump: %s' % rd)
+        # bodyweight
+        r = J("""(()=>{ S.bw=200; const ex=days()[1].exercises.find(x=>x.id==='pullUp'); ex.kind='bw'; const d=days()[1].id, L=S.logs['heavy-rotation'];
+            L['5'][d]=L['5'][d]||{}; L['5'][d].pullUp={x:'pullUp',sets:[{w:0,r:10},{w:0,r:10},{w:0,r:10}],t:Date.now()-86400000,d:localDate(Date.now()-86400000)};
+            S.day=d; S.idx=days()[1].exercises.indexOf(ex); save(); renderAll();
+            const rr=readout(d,ex,6); return {wt:rr.action.wt, call:document.querySelector('.call-v').textContent, head:document.querySelector('.sethead').textContent,
+              est:bestSet(L['5'][d].pullUp).est, ton:tonnage({x:'pullUp',sets:[{w:25,r:8}]})}; })()""")
+        pg.wait_for_timeout(200)
+        check(r['wt']==2.5 and r['call'].startswith('+2.5'), 'bodyweight lift: topping the range adds a little weight: %s' % r)
+        check('Added' in r['head'] and r['est']==267, 'bodyweight lift logs what is added and scores bodyweight plus it')
+        check(r['ton']==200, 'its volume counts only the added weight')
+        check(J("document.querySelector('.read-sets').textContent").startswith('BW'), 'last time reads BW, not 0')
+        # timed
+        r = J("""(()=>{ const ex=days()[4].exercises.find(x=>x.id==='hangingLegRaise')||days()[4].exercises[days()[4].exercises.length-1];
+            ex.kind='time'; ex.reps='30-60'; const d=days()[4].id, L=S.logs['heavy-rotation'];
+            L['5'][d]=L['5'][d]||{}; L['5'][d][ex.id]={x:ex.id,sets:[{w:0,r:60},{w:0,r:60},{w:0,r:60}],t:Date.now()-86400000,d:localDate(Date.now()-86400000)};
+            S.day=d; S.idx=days()[4].exercises.indexOf(ex); save(); renderAll();
+            const rr=readout(d,ex,6); return {wt:rr.action.wt, reps:rr.action.reps, why:rr.why, call:document.querySelector('.call-v').textContent,
+              head:document.querySelector('.sethead').textContent, count:document.querySelector('.count').textContent}; })()""")
+        pg.wait_for_timeout(200)
+        check(r['reps']==30 and r['call']=='+2.5 × 30s', 'timed lift: a full hold adds weight and drops to the bottom: %s' % r['call'])
+        check('Secs' in r['head'] and 'seconds' in r['why'] and ' reps' not in r['why'] and '30-60s' in r['count'], 'timed lift talks in seconds')
+        pg.tap('input[data-i="1"][data-f="w"]'); pg.wait_for_timeout(250)
+        check('Added' in J("document.getElementById('padLbl').textContent"), 'the keypad says Added on a timed lift')
+        J("closePad(true)")
+        J("fillRow(1,0,45,true)"); pg.wait_for_timeout(300)
+        check('best hold' in J("document.getElementById('gL').textContent"), 'the gauge scores a timed lift as a hold: %s' % J("document.getElementById('gL').textContent"))
+        # supersets
+        J("""(()=>{ stopTimer(); S.day=days()[0].id; const d=days()[0]; d.exercises[1].ss=true; S.idx=1;
+            const L=S.logs['heavy-rotation']; delete (L['6']||{})[S.day]; save(); renderAll(); })()""")
+        pg.wait_for_timeout(300)
+        check(J("document.querySelectorAll('#lifts .lp.ss').length")==1 and 'SUPERSET 1 OF 2' in J("document.querySelector('.count').textContent"), 'a superset shows on the pills and the lift')
+        pg.tap('input[data-i="1"][data-f="w"]'); pg.wait_for_timeout(250)
+        for k in '50': pg.tap('#padGrid [data-k="%s"]' % k)
+        pg.tap('#padGrid [data-k="next"]'); pg.wait_for_timeout(120)
+        pg.tap('#padGrid [data-k="1"]'); pg.tap('#padGrid [data-k="0"]'); pg.tap('#padGrid [data-k="next"]'); pg.wait_for_timeout(700)
+        check(J("S.idx")==2 and not J("document.body.classList.contains('timing')"), 'a set on the first lift goes straight to its partner, no rest')
+        check(J("PAD.on && PAD.f==='w'"), 'and the keypad stays open on the partner')
+        for k in '30': pg.tap('#padGrid [data-k="%s"]' % k)
+        pg.tap('#padGrid [data-k="next"]'); pg.wait_for_timeout(120)
+        pg.tap('#padGrid [data-k="1"]'); pg.tap('#padGrid [data-k="2"]'); pg.tap('#padGrid [data-k="next"]'); pg.wait_for_timeout(700)
+        check(J("S.idx")==1 and J("document.body.classList.contains('timing')"), 'the partner sends you back with the rest clock running')
+        # edit: type and superset
+        J("stopTimer(); S.tab='program'; S.progTab='edit'; S.editDay=days()[0].id; save(); renderAll();"); pg.wait_for_timeout(300)
+        check('Superset with' in J("document.querySelector('.edss').textContent"), 'Edit names the superset partner')
+        xid = J("days()[0].exercises[2].id")
+        J("(x)=>document.querySelector('button[data-ed=kind][data-id=\"'+x+'\"]').click()", xid); pg.wait_for_timeout(300)
+        check(J("document.querySelectorAll('#dlg .opt').length")==4, 'Type offers weight, bodyweight, assisted and timed')
+        J("[...document.querySelectorAll('#dlg .opt')][1].click()"); pg.wait_for_timeout(300)
+        check(J("(x)=>getDay(days()[0].id).exercises.find(e=>e.id===x).kind", xid)=='bw', 'choosing Bodyweight sets it')
+        J("(x)=>document.querySelector('button[data-ed=ss][data-id=\"'+x+'\"]').click()", xid); pg.wait_for_timeout(250)
+        check(J("(x)=>!!getDay(days()[0].id).exercises.find(e=>e.id===x).ss", xid), 'Superset links a lift to the next one')
+        check(J("[...document.querySelectorAll('.edrow')].pop().querySelector('button[data-ed=ss]').disabled"), 'the last lift cannot superset with nothing')
+        # a timed lift from the library
+        J("document.querySelector('button[data-ed=add]').click()"); pg.wait_for_timeout(300)
+        pg.fill('#lsearch', 'plank'); pg.wait_for_timeout(150)
+        J("document.querySelector('#llist .opt').click()"); pg.wait_for_timeout(300)
+        x = J("(()=>{ const a=getDay(S.editDay).exercises; return a[a.length-1]; })()")
+        check(x['kind']=='time' and x['reps']=='30-60', 'a plank comes in timed, 30-60 seconds')
+        check(not errors, 'no JS errors (set types, kinds, supersets): %s' % errors[:3])
+        ctx.close()
+
         # ---------- personal plan stays account-only ----------
         ctx, pg, errors, _ = new_page(b)
         pg.goto(url); pg.wait_for_timeout(600)
