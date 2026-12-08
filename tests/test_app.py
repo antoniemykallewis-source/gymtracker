@@ -196,6 +196,79 @@ def main():
         check(not errors, 'no JS errors (history): %s' % errors[:3])
         ctx.close()
 
+        # ---------- exercise library, history across plans, kg ----------
+        ctx, pg, errors, _ = new_page(b)
+        pg.goto(url); pg.wait_for_timeout(700)
+        J = pg.evaluate
+        check(J("LIB.length")>=90, 'the library knows 90+ lifts')
+        check(J("S.programs['heavy-rotation'].days[0].exercises[0].lib")=='bench-bb', 'plan lifts link to the library by name')
+        check(J("libMatch('Pull Ups')==='pullup' && libMatch('Pec Deck Fly')==='fly-pec-deck' && libMatch('Shoulder Press')===null && libMatch('Barbell or DB Bench Press')===null"), 'clear names link, unclear names stay unlinked instead of guessing')
+        check(J("Object.values(PRESETS).reduce((n,P)=>n+P.days.reduce((m,d)=>m+d.exercises.filter(x=>!x.lib).length,0),0)")<=2, 'all but two built-in lifts are linked')
+        # one plan's pulldowns carry into another plan
+        J("""(()=>{ switchPlan('heavy-rotation'); const d=days().find(x=>x.exercises.some(e=>e.id==='latPulldown'));
+            const L=S.logs['heavy-rotation']; L['2']=L['2']||{}; L['2'][d.id]=L['2'][d.id]||{};
+            L['2'][d.id].latPulldown={sets:[{w:150,r:10},{w:150,r:10},{w:150,r:9}],t:Date.now()-86400000,d:localDate(Date.now()-86400000)};
+            switchPlan('booty-buster'); S.week=1; S.day=days().find(x=>x.exercises.some(e=>e.name==='Lat Pulldown')).id; S.idx=0; save(); renderAll(); })()""")
+        pg.wait_for_timeout(300)
+        rd = J("(()=>{ const r=readout(S.day,lift(),S.week); return {head:r.head, plan:r.last&&r.last.plan, wt:r.action&&r.action.wt, reps:r.action&&r.action.reps}; })()")
+        check(rd['plan']=='heavy-rotation' and rd['head'].startswith('Carried'), 'a lift new to this plan picks up its history from another plan: %s' % rd)
+        check(rd['wt']==145 and rd['reps']==10, 'the carried call is rebuilt for this plan\'s reps (150x10 at 10-12 -> 145x10): %s' % rd)
+        check('Heavy Rotation' in J("document.querySelector('.read-lbl').textContent"), 'Last time names the plan it came from')
+        check(J("prevEntry(S.day,lift().id,1,1)===null"), 'the stall check never reads another plan')
+        check(J("bestBefore(S.day,lift().id,S.week)")>=200, 'personal bests count the other plan too')
+        # the lift sheet
+        pg.tap('#liftTitle'); pg.wait_for_timeout(450)
+        check(J("document.getElementById('shLift').classList.contains('on')"), 'tapping the lift name opens its sheet')
+        sheet = J("document.getElementById('shLift').textContent")
+        check('Every time' in sheet and 'Heavy Rotation' in sheet and 'Lean back slightly' in sheet, 'the sheet has the cue and every time, across plans')
+        check(J("document.querySelectorAll('#shLift .lh:not(.lh-h)').length")>=1, 'the sheet lists the logged sessions')
+        J("closeS()"); pg.wait_for_timeout(300)
+        check(J("!!document.querySelector('.call-safe')"), 'the call carries the safety note')
+        check(J("!!document.getElementById('histAll')"), 'Previous links to the full history')
+        # kilos
+        J("S.tab='program'; S.progTab='data'; save(); renderAll();"); pg.wait_for_timeout(300)
+        J("document.querySelector('#segUnit button[data-u=kg]').click()"); pg.wait_for_timeout(250)
+        check(J("S.unit")=='kg', 'Data has an lb / kg switch')
+        J("""(()=>{ switchPlan('heavy-rotation'); S.tab='train'; S.week=6; S.day=days()[0].id; S.idx=0;
+            const L=S.logs['heavy-rotation']; L['5']=L['5']||{}; L['5'][S.day]=L['5'][S.day]||{};
+            L['5'][S.day].bench={sets:[{w:100*LB,r:6},{w:100*LB,r:6},{w:100*LB,r:5}],t:Date.now()-86400000,d:localDate(Date.now()-86400000)};
+            delete (L['6']||{})[S.day]; save(); renderAll(); })()""")
+        pg.wait_for_timeout(300)
+        check(J("document.querySelector('input[data-i=\"1\"][data-f=\"w\"]').placeholder")=='100', 'last week shows in kilos')
+        pg.tap('input[data-i="1"][data-f="w"]'); pg.wait_for_timeout(300)
+        check('kg' in J("document.getElementById('padLbl').textContent"), 'the keypad says which unit it is typing')
+        for k in ['1','0','2','.','5']: pg.tap('#padGrid [data-k="%s"]' % k)
+        pg.tap('#padGrid [data-k="next"]'); pg.wait_for_timeout(120)
+        pg.tap('#padGrid [data-k="6"]'); pg.tap('#padGrid [data-k="next"]'); pg.wait_for_timeout(400)
+        check(J("Math.abs(CUR.e.sets[1].w-102.5*LB)<0.001"), 'kilos typed are stored as pounds underneath')
+        check(J("document.querySelector('input[data-i=\"1\"][data-f=\"w\"]').value")=='102.5', 'and shown back in kilos')
+        pl = J("document.getElementById('plateSlot').textContent")
+        check('kg' in pl and '25' in pl and '15' in pl and '1.25' in pl, 'plates in kilos on a 20 kg bar: %s' % pl)
+        check(J("Math.round(increment(100*LB,{bar:45})/LB*100)/100")==5 and J("Math.round(increment(60*LB,{bar:45})/LB*100)/100")==2.5, 'kilo jumps: 5 kg heavy barbell, 2.5 lighter')
+        check(J("Math.round(loadable(101*LB)/LB*100)/100")==100, 'calls round to weights you can load in kilos')
+        check(J("fmtW(225)")=='102.1' and J("(()=>{ S.unit='lb'; const v=fmtW(102.5*LB); S.unit='kg'; return v; })()")=='226', 'pounds and kilos print cleanly both ways')
+        J("S.unit='lb'; save();")
+        # add a lift from the library
+        J("S.tab='program'; S.progTab='edit'; S.editDay=days()[0].id; save(); renderAll();"); pg.wait_for_timeout(300)
+        n0 = J("getDay(S.editDay).exercises.length")
+        J("document.querySelector('button[data-ed=add]').click()"); pg.wait_for_timeout(300)
+        check(J("document.querySelectorAll('#llist .opt').length")>=90, 'Add opens the library')
+        pg.fill('#lsearch', 'hip thr'); pg.wait_for_timeout(150)
+        check(J("document.querySelector('#llist .opt span').textContent")=='Barbell Hip Thrust', 'search narrows the list')
+        J("document.querySelector('#llist .opt').click()"); pg.wait_for_timeout(300)
+        x = J("(()=>{ const a=getDay(S.editDay).exercises; return a[a.length-1]; })()")
+        check(J("getDay(S.editDay).exercises.length")==n0+1 and x['lib']=='hip-thrust' and x['m'].get('glutes')==1 and x.get('bar')==45, 'a library lift comes in linked, with its muscles and bar: %s' % {k:x.get(k) for k in ('name','lib','bar')})
+        J("document.querySelector('button[data-ed=add]').click()"); pg.wait_for_timeout(300)
+        pg.fill('#lsearch', 'Zercher Squat'); pg.wait_for_timeout(150)
+        J("document.querySelector('#llist .opt-own').click()"); pg.wait_for_timeout(300)
+        x = J("(()=>{ const a=getDay(S.editDay).exercises; return a[a.length-1]; })()")
+        check(x['name']=='Zercher Squat' and not x.get('lib'), 'a lift that is not on the list can still be added')
+        J("""(()=>{ const a=getDay(S.editDay).exercises, x=a[a.length-1]; const i=document.querySelector('input[data-ed=name][data-id="'+x.id+'"]');
+            i.value='Leg Press'; i.dispatchEvent(new Event('input',{bubbles:true})); })()""")
+        check(J("(()=>{ const a=getDay(S.editDay).exercises; return a[a.length-1].lib; })()")=='leg-press', 'renaming a lift re-links it')
+        check(not errors, 'no JS errors (library, kg): %s' % errors[:3])
+        ctx.close()
+
         # ---------- personal plan stays account-only ----------
         ctx, pg, errors, _ = new_page(b)
         pg.goto(url); pg.wait_for_timeout(600)

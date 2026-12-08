@@ -587,6 +587,34 @@ body.timing .pad-time{display:flex}
 .cal-l i{font-style:normal;font-family:'Martian Mono',monospace;font-size:calc(10px*var(--ts2));color:var(--faint)}
 .cal-go{margin-top:10px}
 .dlg-act.list{grid-template-columns:1fr}
+.lsearch{height:48px;padding:0 14px;background:var(--ink-2);border:2px solid var(--rule-2);color:var(--paper);
+  font:inherit;font-size:16px;border-radius:0;-webkit-appearance:none;appearance:none}
+.lsearch:focus{outline:none;border-color:var(--lime)}
+.lsearch::-webkit-search-cancel-button{-webkit-appearance:none;appearance:none;display:none}
+.llist{display:grid;gap:6px;max-height:min(46vh,420px);overflow:auto;overscroll-behavior:contain;margin:2px 0 4px}
+.llist .opt{display:flex;justify-content:space-between;align-items:center;gap:12px;min-height:48px;height:auto}
+.llist .opt span{text-transform:none;letter-spacing:0;font-family:'Archivo',sans-serif;font-weight:600;font-size:calc(15px*var(--ts));color:var(--paper);text-align:left}
+.llist .opt i{font-style:normal;color:var(--faint);white-space:nowrap}
+.llist .opt-own span{color:var(--lime)}
+.lsh-t{margin:6px 0 10px;font-family:'Archivo',sans-serif;font-weight:900;font-stretch:112%;font-size:calc(30px*var(--ts2));
+  line-height:1;letter-spacing:-.035em;text-transform:uppercase;color:var(--paper)}
+.lsh-cue{margin:0 0 16px;color:var(--dim);font-size:calc(15px*var(--ts));line-height:1.45}
+.lsh-best{display:grid;grid-template-columns:auto 1fr auto;gap:12px;align-items:baseline;padding:12px 0;border-top:1px solid var(--rule);border-bottom:1px solid var(--rule)}
+.lsh-best b{font-family:'Martian Mono',monospace;font-weight:600;font-size:calc(15px*var(--ts2));color:var(--lime)}
+.lsh-best i{font-style:normal;font-family:'Martian Mono',monospace;font-size:calc(10px*var(--ts2));color:var(--faint)}
+.lh{display:grid;grid-template-columns:58px minmax(0,1fr) auto 44px;gap:10px;align-items:baseline;padding:8px 0;border-top:1px solid var(--rule);
+  font-family:'Martian Mono',monospace;font-size:calc(11px*var(--ts2))}
+.lh .lh-d{color:var(--dim)}
+.lh .lh-p{color:var(--faint);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.lh b{font-weight:600;color:var(--paper);white-space:nowrap}
+.lh i{font-style:normal;color:var(--dim);text-align:right}
+.lh-h{border-top:0;padding-top:0;font-size:calc(9px*var(--ts2));letter-spacing:.1em;text-transform:uppercase;color:var(--faint)}
+.lh-h span:last-child{text-align:right}
+.lsh-note{margin:16px 0 0;color:var(--faint);font-size:calc(12.5px*var(--ts));line-height:1.45}
+.hist-all{display:block;width:100%;min-height:44px;margin-top:2px;border-top:1px solid var(--rule);text-align:left;
+  font-family:'Martian Mono',monospace;font-size:calc(10px*var(--ts2));letter-spacing:.08em;text-transform:uppercase;color:var(--lime)}
+.call-safe{margin:0;padding:11px 0 12px;border-top:1px dashed var(--rule);color:var(--faint);font-size:calc(12.5px*var(--ts));line-height:1.45}
+#liftTitle[role="button"]{cursor:pointer;-webkit-tap-highlight-color:transparent}
 .dlg-act .opt{color:var(--paper);text-align:left;padding:0 16px;font-size:calc(11px*var(--ts2))}
 .dlg-act .opt:active{border-color:var(--lime)}
 .gridnote{font-size:calc(13px*var(--ts));color:var(--faint);margin-top:16px;line-height:1.55}
@@ -897,6 +925,7 @@ body.padon .toast{bottom:calc(var(--safe-b) + var(--pad-h) + 16px)}
 <nav class="tabs" id="tabs"></nav>
 
 <div class="scrim" id="scrim"></div>
+<div class="sheet" id="shLift" role="dialog" aria-modal="true" aria-labelledby="shLiftT"><div class="grab"></div><div id="shLiftIn"></div></div>
 <div class="sheet" id="shWeek">
   <div class="grab"></div>
   <h2 class="h3" style="font-size:28px">The block</h2>
@@ -1241,6 +1270,138 @@ const PRESETS = {};
 PRESETS[HEAVY_ROTATION.id]=HEAVY_ROTATION;
 PRESETS[BOOTY_BUSTER.id]=BOOTY_BUSTER;
 PRESETS[SIX_DAY.id]=SIX_DAY;
+
+/* ---- EXERCISE LIBRARY ----
+   The lifts the app knows. Each has an equipment code (bb barbell,
+   db dumbbell, mc machine, cb cable, sm smith, ez ez-bar, tb trap bar,
+   bw bodyweight, as assisted), a kind (load, bw, assist, time, dist), the
+   muscles it counts toward on the Board, one form cue, and other names it
+   goes by. A plan's lift points at one with ex.lib, so its history follows
+   it from plan to plan.                                                  */
+const LIB=[
+  ['bench-bb','Barbell Bench Press','bb','','chest:1,triceps:.5,delts:.5','Shoulder blades pinned, feet planted. Bar to the lower chest, press back up over the shoulders.','bench press,flat bench'],
+  ['bench-incline-bb','Incline Barbell Bench Press','bb','','chest:1,delts:.5,triceps:.5','Bench around 30 degrees. Bar to the upper chest, elbows slightly tucked.','incline bench,incline barbell press'],
+  ['bench-close-bb','Close-Grip Bench Press','bb','','triceps:1,chest:.5','Hands about shoulder width, elbows tucked, touch the low chest.','close grip bench'],
+  ['bench-db','Dumbbell Bench Press','db','','chest:1,triceps:.5,delts:.5','Let the dumbbells sink to a deep stretch, then press up and slightly in.','db bench,db bench press'],
+  ['bench-incline-db','Incline Dumbbell Press','db','','chest:1,delts:.5,triceps:.5','Around 30 degrees. Lower to the stretch, drive up over the shoulders.','dumbbell incline press,incline db press'],
+  ['press-incline-smith','Smith Machine Incline Press','sm','','chest:1,delts:.5,triceps:.5','Set the bench so the bar meets the upper chest.','smith incline'],
+  ['press-chest-mc','Machine Chest Press','mc','','chest:1,triceps:.5','Seat so the handles meet mid chest. Control the return.','chest press'],
+  ['fly-cable','Cable Fly','cb','','chest:1','Soft elbows, hug a barrel, feel the stretch at the back.','cable crossover,chest fly'],
+  ['fly-pec-deck','Pec Deck','mc','','chest:1','Chest up, bring the pads together, slow on the way back.','machine fly,machine chest fly,pec deck fly'],
+  ['fly-db','Dumbbell Fly','db','','chest:1','Wide arc, stop at a comfortable stretch.','db fly'],
+  ['dip-bw','Dip','bw','bw','triceps:1,chest:.5','Lean slightly forward, shoulders down, lower until the upper arms are level.','dips,weighted dip'],
+  ['dip-assisted','Assisted Dip','as','assist','triceps:1,chest:.5','Log the assistance on the stack. Less is progress.','assisted dips'],
+  ['pushup','Push-Up','bw','bw','chest:1,triceps:.5','Body in one line, chest to the floor.','push up,pushups'],
+  ['ohp-bb','Barbell Overhead Press','bb','','delts:1,triceps:.5','Squeeze the glutes, bar close to the face, head through at the top.','overhead press,ohp,military press,standing press'],
+  ['ohp-db','Seated Dumbbell Shoulder Press','db','','delts:1,triceps:.5','Back against the pad, press up and slightly in.','dumbbell shoulder press,db shoulder press,seated shoulder press'],
+  ['arnold-press','Arnold Press','db','','delts:1,triceps:.5','Start palms facing you and rotate them out as you press.',''],
+  ['press-shoulder-mc','Machine Shoulder Press','mc','','delts:1,triceps:.5','Handles at shoulder height at the bottom.','shoulder press machine'],
+  ['lat-raise-db','Dumbbell Lateral Raise','db','','delts:1','Lead with the elbows, stop at shoulder height, no swing.','lateral raise,side raise'],
+  ['lat-raise-cable','Cable Lateral Raise','cb','','delts:1','Cable from behind you, raise out to the side, slow on the way down.','cable side raise'],
+  ['lat-raise-mc','Machine Lateral Raise','mc','','delts:1','Pads on the outside of the elbows, raise to shoulder height.',''],
+  ['rear-delt-fly','Reverse Pec Deck','mc','','delts:1','Arms long, sweep back, pause.','rear delt fly,reverse fly,rear delt machine'],
+  ['rear-delt-cable','Cable Rear Delt Fly','cb','','delts:1','Cross the cables, pull wide and back.',''],
+  ['face-pull','Face Pull','cb','','delts:.5,back:.5','Rope to the eyes, elbows high, pull the rope apart.','face pulls'],
+  ['upright-row-cable','Cable Upright Row','cb','','delts:1','Wide grip, elbows lead, stop at mid chest.','upright row'],
+  ['shrug-bb','Barbell Shrug','bb','','back:1','Straight up and down, hold the top.','shrug,shrugs'],
+  ['shrug-db','Dumbbell Shrug','db','','back:1','Straight up and down, hold the top.',''],
+  ['pushdown-rope','Triceps Rope Pushdown','cb','','triceps:1','Elbows pinned to your sides, spread the rope at the bottom.','rope pushdown,cable triceps pushdown,triceps pushdown,tricep pushdown'],
+  ['pushdown-bar','Triceps Bar Pushdown','cb','','triceps:1','Elbows at your sides, full lockout.','straight bar pushdown'],
+  ['oh-ext-cable','Overhead Cable Triceps Extension','cb','','triceps:1','Face away, elbows by the ears, reach the stretch.','overhead cable extension,overhead triceps extension'],
+  ['oh-ext-db','Overhead Dumbbell Extension','db','','triceps:1','Both hands on one dumbbell, lower behind the head.','overhead dumbbell triceps extension'],
+  ['skullcrusher','Skull Crusher','ez','','triceps:1','Lower behind the forehead, elbows stay pointed up.','skull crushers,lying triceps extension'],
+  ['dip-bench','Bench Dip','bw','bw','triceps:1','Hips close to the bench, elbows straight back.','bench dips'],
+  ['deadlift','Deadlift','bb','','back:1,glutes:1,hams:.5','Bar over midfoot, brace hard, push the floor away.','conventional deadlift'],
+  ['deadlift-sumo','Sumo Deadlift','bb','','glutes:1,quads:.5,hams:.5,back:.5','Wide stance, knees out over the toes, chest up, push the floor apart.','sumo'],
+  ['deadlift-trap','Trap Bar Deadlift','tb','','glutes:1,quads:.5,hams:.5,back:.5','Hips lower than a deadlift. Stand tall at the top.','hex bar deadlift'],
+  ['rdl-bb','Romanian Deadlift','bb','','hams:1,glutes:.5','Soft knees, push the hips back until the hamstrings stretch, bar close.','rdl,barbell romanian deadlift,barbell rdl'],
+  ['sldl','Stiff-Leg Deadlift','bb','','hams:1,glutes:.5,back:.5','Legs nearly straight, hinge until the hamstrings stretch, bar close.','stiff legged deadlift,sldl'],
+  ['rdl-db','Dumbbell Romanian Deadlift','db','','hams:1,glutes:.5','Soft knees, hips back, dumbbells close to the legs.','db rdl'],
+  ['pullup','Pull-Up','bw','bw','back:1,biceps:.5','Dead hang to chin over the bar, no kip.','pull up,pullups,weighted pull-up,weighted pullup'],
+  ['pullup-assisted','Assisted Pull-Up','as','assist','back:1,biceps:.5','Log the assistance on the stack. Less is progress.','assisted pull up'],
+  ['chinup','Chin-Up','bw','bw','back:1,biceps:1','Palms facing you, chest to the bar.','chin up,chinups'],
+  ['pulldown','Lat Pulldown','cb','','back:1,biceps:.5','Lean back slightly, pull to the upper chest, elbows down.','lat pull down,wide grip pulldown'],
+  ['pulldown-close','Close-Grip Pulldown','cb','','back:1,biceps:.5','Neutral handle, pull to the upper chest.','close grip lat pulldown'],
+  ['pulldown-single','Single-Arm Lat Pulldown','cb','','back:1,biceps:.5','Reach long at the top, pull the elbow to the hip.','single arm pulldown'],
+  ['row-bb','Barbell Row','bb','','back:1,biceps:.5','Torso near parallel, pull to the lower ribs.','bent over row,barbell bent over row'],
+  ['row-tbar','T-Bar Row','mc','','back:1,biceps:.5','Chest up, pull the handles to the chest.','t bar row'],
+  ['row-cs','Chest-Supported Row','mc','','back:1,biceps:.5','Chest on the pad, drive the elbows back, pause.','chest supported row,seal row'],
+  ['row-cable','Seated Cable Row','cb','','back:1,biceps:.5','Tall torso, pull to the belly, let the shoulders reach forward on the return.','cable row'],
+  ['row-db','One-Arm Dumbbell Row','db','','back:1,biceps:.5','Brace on the bench, pull the elbow to the hip.','dumbbell row,db row'],
+  ['row-mc','Machine Row','mc','','back:1,biceps:.5','Chest on the pad, squeeze the shoulder blades.',''],
+  ['pullover-cable','Cable Pullover','cb','','back:1','Straight arms, sweep the bar down to the thighs.','straight arm pulldown'],
+  ['back-ext','Back Extension','bw','bw','glutes:.5,hams:.5,back:.5','Hinge at the hips, squeeze the glutes at the top.','hyperextension,45 degree back extension'],
+  ['curl-bb','Barbell Curl','bb','','biceps:1','Elbows still, no swing.',''],
+  ['curl-ez','EZ-Bar Curl','ez','','biceps:1','Elbows still, full range.','ez bar curl'],
+  ['curl-db','Dumbbell Curl','db','','biceps:1','Turn the palms up as you curl.','bicep curl,dumbbell bicep curl'],
+  ['curl-hammer','Hammer Curl','db','','biceps:1','Palms facing in, elbows still.','hammer curls'],
+  ['curl-rope-hammer','Rope Hammer Curl','cb','','biceps:1','Rope on a low cable, palms in, elbows pinned.','cable hammer curl'],
+  ['curl-incline','Incline Dumbbell Curl','db','','biceps:1','Let the arms hang behind you for the stretch.','incline curl'],
+  ['curl-preacher','Preacher Curl','ez','','biceps:1','Full stretch at the bottom, no bounce.','preacher'],
+  ['curl-cable','Cable Curl','cb','','biceps:1','Elbows pinned, squeeze at the top.',''],
+  ['curl-spider','Spider Curl','db','','biceps:1','Chest on an incline bench, arms hanging straight down.',''],
+  ['curl-concentration','Concentration Curl','db','','biceps:1','Elbow on the inner thigh, slow on the way down.',''],
+  ['squat-bb','Barbell Back Squat','bb','','quads:1,glutes:.5','Brace, sit between the hips, hit depth, drive up.','back squat,squat,barbell squat'],
+  ['squat-front','Front Squat','bb','','quads:1,glutes:.5','Elbows high, sit straight down.',''],
+  ['squat-hack','Hack Squat','mc','','quads:1,glutes:.5','Feet mid platform, full depth, steady tempo.',''],
+  ['squat-smith','Smith Machine Squat','sm','','quads:1,glutes:.5','Feet slightly forward, full depth.',''],
+  ['squat-goblet','Goblet Squat','db','','quads:1,glutes:.5','Dumbbell at the chest, sit between the knees.',''],
+  ['squat-belt','Belt Squat','mc','','quads:1,glutes:.5','Stand tall, sit straight down.',''],
+  ['leg-press','Leg Press','mc','','quads:1,glutes:.5','Lower until the hips want to tuck, stop short of a hard lockout.',''],
+  ['leg-ext','Leg Extension','mc','','quads:1','Pause at the top, slow on the way down.','leg extensions'],
+  ['leg-curl-seated','Seated Leg Curl','mc','','hams:1','Hips all the way back in the seat, curl fully.','leg curl'],
+  ['leg-curl-lying','Lying Leg Curl','mc','','hams:1','Hips pressed into the pad.',''],
+  ['hip-thrust','Barbell Hip Thrust','bb','','glutes:1,hams:.5','Chin tucked, ribs down, squeeze hard at the top.','hip thrust,hip thrusts'],
+  ['hip-thrust-mc','Hip Thrust Machine','mc','','glutes:1,hams:.5','Ribs down, squeeze at the top.',''],
+  ['hip-thrust-single','Single-Leg Hip Thrust','bw','bw','glutes:1,hams:.5','Shoulders on a bench, drive through one heel. Reps for one leg.','single leg hip thrust'],
+  ['glute-bridge','Glute Bridge','bb','','glutes:1,hams:.5','Drive through the heels, pause at the top.',''],
+  ['glute-bridge-band','Banded Glute Bridge','bw','bw','glutes:1','Band above the knees, push the knees out as you bridge.',''],
+  ['pull-through','Cable Pull-Through','cb','','glutes:1,hams:.5','Face away from the stack, hinge back, snap the hips through.','pull through'],
+  ['lunge-walking','Walking Lunge','db','','quads:1,glutes:1','Log the weight in one hand and the reps for one leg.','walking lunges,lunges'],
+  ['split-squat','Bulgarian Split Squat','db','','quads:1,glutes:1','Back foot on a bench. Log the reps for one leg.','bulgarian split squats,split squat'],
+  ['step-up','Step-Up','db','','quads:1,glutes:1','Drive through the front heel. Reps for one leg.','step ups'],
+  ['abductor','Hip Abduction Machine','mc','','glutes:1','Lean slightly forward, push out, pause.','abduction,hip abduction'],
+  ['abduction-cable','Cable Hip Abduction','cb','','glutes:1','Ankle strap, stand tall, sweep the leg out and back.','standing cable hip abduction'],
+  ['adductor','Hip Adduction Machine','mc','','quads:.5','Squeeze in, slow out.','adduction,hip adduction'],
+  ['calf-standing','Standing Calf Raise','mc','','calves:1','Full stretch at the bottom, pause at the top.','calf raise,standing calf raises'],
+  ['calf-seated','Seated Calf Raise','mc','','calves:1','Full stretch at the bottom, pause at the top.','seated calf raises'],
+  ['calf-press','Leg Press Calf Raise','mc','','calves:1','Balls of the feet on the edge, full range.','calf press'],
+  ['kickback-cable','Cable Glute Kickback','cb','','glutes:1','Hinge slightly, kick back and squeeze.','glute kickback'],
+  ['good-morning','Good Morning','bb','','hams:1,glutes:.5,back:.5','Soft knees, hinge until the hamstrings stretch.',''],
+  ['plank','Plank','bw','time','abs:1','Squeeze the glutes, ribs down.','planks'],
+  ['side-plank','Side Plank','bw','time','abs:1','Hips high. One side at a time.',''],
+  ['leg-raise','Hanging Leg Raise','bw','bw','abs:1','No swing, curl the pelvis up.','hanging leg raises,leg raises'],
+  ['crunch-cable','Cable Crunch','cb','','abs:1','Round the spine, elbows to the knees.','cable crunches'],
+  ['ab-wheel','Ab Wheel Rollout','bw','bw','abs:1','Ribs down, roll out only as far as you can control.','ab rollout'],
+  ['carry-farmer','Farmer\'s Carry','db','dist','back:.5,abs:.5','A heavy weight in each hand, walk tall.','farmers carry,farmers walk']
+].map(r=>({id:r[0],name:r[1],eq:r[2],kind:r[3]||'load',
+  m:Object.fromEntries(r[4].split(',').map(x=>x.split(':')).map(a=>[a[0],+a[1]])),
+  cue:r[5],alias:r[6]?r[6].split(','):[]}));
+const LIBX=Object.fromEntries(LIB.map(x=>[x.id,x]));
+const EQN={bb:'Barbell',db:'Dumbbell',mc:'Machine',cb:'Cable',sm:'Smith machine',ez:'EZ-bar',tb:'Trap bar',bw:'Bodyweight',as:'Assisted machine'};
+/* lowercase, no brackets or punctuation, plurals folded ("Pull Ups" = "pull up") */
+const normName=t=>String(t||'').toLowerCase().replace(/\(.*?\)/g,' ').replace(/[^a-z0-9]+/g,' ').trim()
+  .split(' ').map(w=>w.length>2&&/[^s]s$/.test(w)?w.slice(0,-1):w).join(' ');
+const LIBN={};
+LIB.forEach(x=>{ [x.name].concat(x.alias).forEach(n=>{ const k=normName(n); if(k&&!LIBN[k]) LIBN[k]=x.id; }); });
+/* The library lift a name means, or null. Exact names and known aliases
+   first; otherwise the closest name by shared words, only when it is a
+   clear winner. A wrong guess would mix two lifts' numbers, so a tie or a
+   weak match stays unlinked.                                             */
+function libMatch(name){
+  const k=normName(name); if(!k) return null;
+  if(LIBN[k]) return LIBN[k];
+  const toks=new Set(k.split(' ')); let score=0, ids=new Set();
+  Object.keys(LIBN).forEach(n=>{
+    const t=n.split(' '); let hit=0; t.forEach(w=>{ if(toks.has(w)) hit++; });
+    const sc=hit/Math.max(t.length,toks.size);
+    if(sc>score+1e-9){ score=sc; ids=new Set([LIBN[n]]); }
+    else if(sc>0&&Math.abs(sc-score)<1e-9) ids.add(LIBN[n]);
+  });
+  return score>=0.66&&ids.size===1?[...ids][0]:null;
+}
+/* the built-in plans point at the library too */
+Object.values(PRESETS).forEach(P=>P.days.forEach(d=>d.exercises.forEach(x=>{ if(!x.lib){ const m=libMatch(x.name); if(m) x.lib=m; } })));
 const DEFAULT_PID = HEAVY_ROTATION.id;
 
 /* ---- PERSONAL PLANS ----
@@ -1325,9 +1486,9 @@ const Store={
 let S={ v:4, tab:'train', pid:DEFAULT_PID, week:1, day:'pushA', idx:0,
         progTab:'guide', editDay:'pushA', timerMode:'auto', beep:1, planChosen:false,
         programs:{}, logs:{} };
-let saveT=null;
+let saveT=null, REV=0;
 const save=()=>{
-  S.t=Date.now();
+  S.t=Date.now(); REV++;
   clearTimeout(saveT);
   saveT=setTimeout(()=>{ Store.set(KEY,JSON.stringify(S)); },180);
   pushSoon();
@@ -1443,10 +1604,16 @@ function prevEntry(dayId,exId,week,cyc){
       }
     }
   }
+  /* nothing in this plan: the same library lift in another plan. Only for
+     the top-level ask, never inside a cycle walk (the stall check). */
+  if(!cyc&&!VIEW_CYC){
+    const ex=exIn(S.pid,exId), h=ex&&ex.lib?libHistory(ex.lib).filter(x=>x.pid!==S.pid):[];
+    if(h.length) return {week:h[0].week,e:h[0].e,cyc:h[0].cyc>1?h[0].cyc:null,plan:h[0].pid};
+  }
   return null;
 }
-const wkLabel=p=>(p.cyc?'cycle '+p.cyc+' · ':'')+'week '+pad2(p.week);
-const wkShort=p=>(p.cyc?'C'+p.cyc+' ':'')+'week '+p.week;
+const wkLabel=p=>(p.plan?planName(p.plan)+' · ':'')+(p.cyc?'cycle '+p.cyc+' · ':'')+'week '+pad2(p.week);
+const wkShort=p=>(p.plan?planName(p.plan)+' ':'')+(p.cyc?'C'+p.cyc+' ':'')+'week '+p.week;
 function seriesFor(dayId,exId){
   const out=[];
   for(let w=1;w<=WEEKS;w++){
@@ -1459,6 +1626,9 @@ function seriesFor(dayId,exId){
 function bestBefore(dayId,exId,week){
   let b=0;
   for(let w=1;w<week;w++){ const x=bestSet(entry(w,dayId,exId,false)); if(x) b=Math.max(b,x.est); }
+  /* the same library lift in other plans counts too */
+  const me=exIn(S.pid,exId);
+  if(me&&me.lib&&!VIEW_CYC) libHistory(me.lib).forEach(h=>{ if(h.pid!==S.pid){ const x=bestSet(h.e); if(x) b=Math.max(b,x.est); } });
   /* every earlier cycle counts too, the lift on any day */
   for(let c=cycNow()-1;c>=1;c--){
     const L=logsFor(c)||{};
@@ -1490,6 +1660,7 @@ function repRange(reps){
 }
 function increment(wt,ex){
   const w=parseFloat(wt)||0;
+  if(isKg()){ const k=w/LB; const st=ex.bar?(k>=100?5:2.5):(k>=90?5:(k>=27?2.5:1.25)); return st*LB; }
   if(ex.bar) return w>=225?10:5;
   if(w>=200) return 10;
   if(w>=60) return 5;
@@ -1504,7 +1675,10 @@ function suggest(dayId,ex,week){
   return {wt:r1(b.w),reps:Math.max(rng.low,b.r+1),why:'rep'};
 }
 /* Round to something you can actually put on the bar or pick off the rack. */
-function loadable(w){ return w>=100 ? Math.round(w/5)*5 : Math.round(w/2.5)*2.5; }
+function loadable(w){
+  if(isKg()){ const k=w/LB; return (k>=45?Math.round(k/2.5)*2.5:Math.round(k/1.25)*1.25)*LB; }
+  return w>=100 ? Math.round(w/5)*5 : Math.round(w/2.5)*2.5;
+}
 
 /* ===================== THE READOUT =========================
    Reads the last week you logged this lift and turns sets, RPE and your
@@ -1528,6 +1702,16 @@ function readout(dayId, ex, week){
       head:'Deload. Leave it in the tank.',
       why:'Cut to '+dlSets+' sets and keep every one at RPE 6 or under. This week is the one that turns the last three into progress.',
       action: b ? {wt:scaleW(ex,b.w,0.9), reps:rng?rng.low:b.r} : null};
+  }
+
+  /* only another plan has this lift: start from what that work says */
+  if(p&&p.plan){
+    const b=bestSet(p.e), tr=rng?rng.low:b.r;
+    const wt=ex.assist?b.w:loadable(b.est/(1+(tr+2)/30));
+    return {tone:'new', last:p,
+      head:'Carried over. Start here.',
+      why:'You last did this in '+planName(p.plan)+': '+fmtW(b.w)+' × '+b.r+'. This plan works '+ex.reps+', so the call is a weight that should leave about two reps in the tank. Log it and this plan takes it from there.',
+      action:{wt:wt,reps:tr}};
   }
 
   if(!p){
@@ -1586,7 +1770,7 @@ function readout(dayId, ex, week){
   /* 4. missed the bottom on at least one set */
   if(anyBelow) return {tone:'hold', last:p,
     head:'Hold and finish the range.',
-    why:'At least one set landed under '+rng.low+' reps. Keep '+best.w+' until every set '+(fixed?'hits '+rng.low:'clears the bottom of the range')+', then the load moves.',
+    why:'At least one set landed under '+rng.low+' reps. Keep '+fmtW(best.w)+' until every set '+(fixed?'hits '+rng.low:'clears the bottom of the range')+', then the load moves.',
     action:hold};
 
   /* 5. earned the jump */
@@ -1595,31 +1779,31 @@ function readout(dayId, ex, week){
     return {tone:'up', last:p,
       head:A?'Take assistance off.':'Add weight.',
       why:'Every set hit '+rng.high+' reps'+(rpe?' at RPE '+rpe:'')+(fixed?', which is the target. ':', which is the top of the range. ')+
-        (A?'Take '+(big?inc*2:inc)+' pounds off the stack':'Go up '+(big?inc*2:inc)+' pounds')+
+        (A?'Take '+fmtInc(big?inc*2:inc)+' off the stack':'Go up '+fmtInc(big?inc*2:inc))+
         (fixed?' and hold '+rng.low+' reps.':' and drop back to '+rng.low+'. Reps going down here is progress, not a step back.'),
       action: big?loadUpBig:loadUp};
   }
   if(allTop) return {tone:'up', last:p,
     head:A?'Less assistance, expect fewer reps.':'Add weight, expect fewer reps.',
-    why:(fixed?'You hit the target but it cost you':'You topped the range but it cost you')+(rpe?' at RPE '+rpe:'')+'. '+(A?'Take '+inc+' pounds off the stack anyway':'Take the '+inc+' pound jump anyway')+(fixed?' and hold '+rng.low+' reps.':' and rebuild from '+rng.low+'.'),
+    why:(fixed?'You hit the target but it cost you':'You topped the range but it cost you')+(rpe?' at RPE '+rpe:'')+'. '+(A?'Take '+fmtInc(inc)+' off the stack anyway':'Take the '+fmtInc(inc).replace(/s$/,'')+' jump anyway')+(fixed?' and hold '+rng.low+' reps.':' and rebuild from '+rng.low+'.'),
     action:loadUp};
 
   /* 6. sets falling apart is a fatigue problem, not a load problem */
   if(drop>=3) return {tone:'hold', last:p,
     head:'Same weight. Even the sets out.',
-    why:'You went '+first+' down to '+last+' across the sets. That gap is rest and fatigue, not the weight. Keep '+best.w+', take the full '+ex.rest+', and close the gap.',
+    why:'You went '+first+' down to '+last+' across the sets. That gap is rest and fatigue, not the weight. Keep '+fmtW(best.w)+', take the full '+ex.rest+', and close the gap.',
     action:hold};
 
   /* 7. left too much on the table */
   if(rpe && rpe<=tgtRpe-2) return {tone:'up', last:p,
     head:'Jump it.',
-    why:'RPE '+rpe+' against a target of '+tgtRpe+' means you left two or three reps unused. '+(A?'Take '+inc+' pounds off the stack':'Go up '+inc+' pounds')+' rather than grinding out another easy week.',
+    why:'RPE '+rpe+' against a target of '+tgtRpe+' means you left two or three reps unused. '+(A?'Take '+fmtInc(inc)+' off the stack':'Go up '+fmtInc(inc))+' rather than grinding out another easy week.',
     action:loadUp};
 
   /* 8. the normal week */
   return {tone:'rep', last:p,
     head:'Same weight, one more rep.',
-    why:'You are inside the range at '+best.w+(rpe?' and RPE '+rpe+' is where it should be':'')+
+    why:'You are inside the range at '+fmtW(best.w)+(rpe?' and RPE '+rpe+' is where it should be':'')+
       (good?'. Your note said it moved well, so there is a rep in there':'')+
       '. Add one rep per set. Once every set hits '+(rng?rng.high:'the top')+', '+(A?'the assistance comes down.':'the weight goes up.'),
     action:repUp};
@@ -1634,7 +1818,7 @@ function readHTML(rd, e){
     lastBlock='<div class="read-last">'+
       '<div class="read-lbl">Last time / '+wkLabel(rd.last)+'</div>'+
       '<div class="read-sets">'+
-        sets.map(s=>'<span class="rset">'+s.w+'<i>×'+s.r+'</i></span>').join('')+
+        sets.map(s=>'<span class="rset">'+fmtW(s.w)+'<i>×'+s.r+'</i></span>').join('')+
         (rd.last.e.rpe?'<span class="rrpe">RPE '+rd.last.e.rpe+'</span>':'')+
       '</div>'+
       (note?'<div class="read-note">“'+esc(note)+'”</div>':'')+
@@ -1647,21 +1831,23 @@ function readHTML(rd, e){
       '<div class="read-why">'+esc(rd.why)+'</div>'+
       (showFill
         ? '<button class="target" id="btnTarget" data-wt="'+rd.action.wt+'" data-reps="'+rd.action.reps+'">'+
-          '<span class="tl">Call</span><span class="tv">'+rd.action.wt+' × '+rd.action.reps+'</span>'+
+          '<span class="tl">Call</span><span class="tv">'+fmtW(rd.action.wt)+' × '+rd.action.reps+'</span>'+
           '<span class="tg">Use</span></button>'
         : (rd.action?'<div class="read-call"><span class="tl">Call</span><span class="tv">'+
-            rd.action.wt+' × '+rd.action.reps+'</span></div>':''))+
+            fmtW(rd.action.wt)+' × '+rd.action.reps+'</span></div>':''))+
     '</div></div>';
 }
 
-const PLATES=[45,35,25,10,5,2.5];
+const PLATES=[45,35,25,10,5,2.5], PLATES_KG=[25,20,15,10,5,2.5,1.25];
+/* plates per side; in kilos on a 20 kg bar */
 function plateMath(total,bar){
-  let side=(parseFloat(total)-bar)/2; if(!(side>0)) return null;
+  const kg=isKg(), P=kg?PLATES_KG:PLATES;
+  let side=((kg?Math.round(toU(+total)*100)/100:parseFloat(total))-(kg?20:bar))/2; if(!(side>0)) return null;
   const out=[];
-  for(let i=0;i<PLATES.length;i++){
+  for(let i=0;i<P.length;i++){
     let n=0;
-    while(side>=PLATES[i]-0.001){ side=r1(side-PLATES[i]); n++; }
-    if(n) out.push({p:PLATES[i],n:n});
+    while(side>=P[i]-0.001){ side=Math.round((side-P[i])*100)/100; n++; }
+    if(n) out.push({p:P[i],n:n});
   }
   return side>0.01?null:out;
 }
@@ -1881,6 +2067,54 @@ $('tabs').addEventListener('click',e=>{
    actions all talk about the same entry without re-deriving it.     */
 let CUR=null;
 const val=v=>(v!==''&&v!=null)?String(v):'';
+
+/* ---- UNITS ----
+   Logs are stored in pounds, always, so sync, history and every comparison
+   stay exactly as they were. kg is a display and input layer: toU and fromU
+   convert, fmtW prints a weight, fmtE a score (est. 1RM, totals, deltas),
+   and the steps, rounding and plates switch to kilos.                    */
+const LB=2.2046226;
+const isKg=()=>S.unit==='kg';
+const UNIT=()=>isKg()?'kg':'lb';
+const toU=lb=>isKg()?lb/LB:lb;
+const fromU=x=>isKg()?x*LB:x;
+/* quarter steps print exactly (11.25), anything else to one decimal */
+function fmtW(lb){
+  if(lb===''||lb==null||isNaN(+lb)) return '';
+  const k=toU(+lb), q=Math.round(k*4)/4;
+  return String(Math.abs(k-q)<0.01?q:Math.round(k*10)/10);
+}
+const fmtE=v=>{ const x=toU(+v||0); return isKg()&&Math.abs(x)<10?Math.round(x*10)/10:Math.round(x); };
+const fmtInc=lb=>fmtW(lb)+(isKg()?' kg':' pounds');
+
+const libOf=ex=>ex&&ex.lib?LIBX[ex.lib]:null;
+/* a lift in any plan, by its id there */
+function exIn(pid,exId){
+  const P=S.programs[pid]; if(!P||!P.days) return null;
+  for(const d of P.days){ const x=d.exercises.find(y=>y.id===exId); if(x) return x; }
+  return null;
+}
+const planName=pid=>((S.programs[pid]||{}).name)||(PRESETS[pid]&&PRESETS[pid].name)||'another plan';
+/* every logged entry of one library lift, in every plan and cycle, newest
+   first. Cached until the next save.                                     */
+let LIBH={rev:-1};
+function libHistory(libId){
+  if(!libId) return [];
+  if(LIBH.rev!==REV) LIBH={rev:REV};
+  if(LIBH[libId]) return LIBH[libId];
+  const out=[];
+  Object.keys(S.logs||{}).forEach(pid=>{
+    const A=archOf(pid);
+    const sets=[[cycleNo(pid),S.logs[pid]]].concat(Object.keys(A).map(c=>[+c,(A[c]||{}).logs]));
+    sets.forEach(([c,L])=>Object.keys(L||{}).forEach(w=>Object.keys(L[w]||{}).forEach(d=>Object.keys(L[w][d]||{}).forEach(x=>{
+      const e=L[w][d][x], ex=exIn(pid,x);
+      if(ex&&ex.lib===libId&&hasData(e)) out.push({pid:pid,cyc:c,week:+w,dayId:d,x:x,e:e});
+    }))));
+  });
+  const key=h=>(h.e.d||'')+String(h.e.t||0).padStart(15,'0');
+  out.sort((a,b)=>key(b).localeCompare(key(a)));
+  LIBH[libId]=out; return out;
+}
 const CHEV='<svg viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></svg>';
 const rowEl=i=>$('setBox')?$('setBox').querySelector('.setrow[data-row="'+i+'"]'):null;
 const inputEl=(i,f)=>$('setBox')?$('setBox').querySelector('input[data-i="'+i+'"][data-f="'+f+'"]'):null;
@@ -1914,18 +2148,18 @@ function renderLift(dir){
     const cls='setrow'+(setDone(s)?' done':(filled(s)?' pend':''))+(warm?' warm':'');
     return '<div class="'+cls+'" data-row="'+i+'">'+
       '<span class="setno">'+label+'</span>'+
-      '<input inputmode="none" autocomplete="off" data-f="w" data-i="'+i+'" value="'+val(s.w)+
-        '" placeholder="'+(ps?ps.w:'—')+'" aria-label="'+nm+(ex.assist?' assistance':' weight')+'">'+
+      '<input inputmode="none" autocomplete="off" data-f="w" data-i="'+i+'" value="'+fmtW(s.w)+
+        '" placeholder="'+(ps?fmtW(ps.w):'—')+'" aria-label="'+nm+(ex.assist?' assistance':' weight')+'">'+
       '<input inputmode="none" autocomplete="off" data-f="r" data-i="'+i+'" value="'+val(s.r)+
         '" placeholder="'+(ps?ps.r:'—')+'" aria-label="'+nm+' reps">'+
       (warm ? '<span class="ghost">warm</span>'
-            : ps ? '<button class="ghost" data-ghost="'+i+'" aria-label="Use last week, '+ps.w+' for '+ps.r+'">'+ps.w+'<i>×'+ps.r+'</i></button>'
+            : ps ? '<button class="ghost" data-ghost="'+i+'" aria-label="Use last week, '+fmtW(ps.w)+' for '+ps.r+'">'+fmtW(ps.w)+'<i>×'+ps.r+'</i></button>'
                  : '<span class="ghost">—</span>')+
       '<button class="ck" data-ck="'+i+'" aria-label="Log '+nm+'"><svg viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7"/></svg></button>'+
     '</div>';
   }).join('');
 
-  const callV = rd.action ? rd.action.wt+' × '+rd.action.reps : (rd.tone==='new'?'your call':'—');
+  const callV = rd.action ? fmtW(rd.action.wt)+' × '+rd.action.reps : (rd.tone==='new'?'your call':'—');
 
   main.innerHTML=
   '<div class="view" style="--dir:'+((dir||0)>=0?'16px':'-16px')+'">'+
@@ -1944,11 +2178,12 @@ function renderLift(dir){
     '<div class="callx" id="callx"><div class="callx-in">'+
       '<p class="call-why">'+esc(rd.why+(ex.assist&&!(+S.bw>0)?' Add your bodyweight under Program › Data and this lift gets a real 1RM.':''))+'</p>'+
       (prev?'<div class="read-last"><div class="read-lbl">Last time / '+wkLabel(prev)+'</div>'+
-        '<div class="read-sets">'+prevSets.map(s=>'<span class="rset">'+s.w+'<i>×'+s.r+'</i></span>').join('')+
+        '<div class="read-sets">'+prevSets.map(s=>'<span class="rset">'+fmtW(s.w)+'<i>×'+s.r+'</i></span>').join('')+
         (prev.e.rpe?'<span class="rrpe">RPE '+prev.e.rpe+'</span>':'')+'</div>'+
         ((prev.e.note||'').trim()?'<div class="read-note">“'+esc(prev.e.note.trim())+'”</div>':'')+
       '</div>':'')+
       '<div id="plateSlot"></div>'+
+      '<p class="call-safe">The call reads your numbers, not your body. If something hurts, stop and take weight off.</p>'+
     '</div></div>'+
 
     '<div class="gauge2" id="gauge">'+
@@ -2033,7 +2268,7 @@ function renderLift(dir){
   if(bt) bt.onclick=()=>{
     const i=nextOpenRow(-1); if(i==null){ toast('All sets logged'); buzz(6); return; }
     fillRow(i,+bt.dataset.wt,+bt.dataset.reps,true); buzz(12);
-    toast('Set '+pad2(workNo(i))+' logged · '+bt.dataset.wt+' × '+bt.dataset.reps);
+    toast('Set '+pad2(workNo(i))+' logged · '+fmtW(+bt.dataset.wt)+' × '+bt.dataset.reps);
   };
 
   const ht=$('histT');
@@ -2042,6 +2277,10 @@ function renderLift(dir){
   $('inN').oninput=ev=>{ e.note=ev.target.value; e.t=Date.now(); save(); };
 
   paintGauge(ex,prev,e); paintPlates(ex,e); fitAll(); watchTitle(); markNext();
+  const lt=$('liftTitle');
+  if(lt){ lt.setAttribute('role','button'); lt.setAttribute('tabindex','0'); lt.setAttribute('aria-label',ex.name+'. Form cue and every time you have logged it');
+    lt.onclick=()=>showLift(ex); lt.onkeydown=ev=>{ if(ev.key==='Enter'||ev.key===' '){ ev.preventDefault(); showLift(ex); } }; }
+  const ha=$('histAll'); if(ha) ha.onclick=()=>showLift(ex);
 }
 
 /* ---- set helpers (all act on CUR) ---- */
@@ -2070,7 +2309,7 @@ function markNext(){
 function setField(i,f,str){
   const e=CUR.e, s=e.sets[i]; if(!s) return;
   const wasDone=setDone(s), fixing=!!(CUR.rowWasDone&&CUR.rowWasDone[i]);
-  s[f]= str===''?'':(isNaN(parseFloat(str))?'':parseFloat(str));
+  s[f]= str===''?'':(isNaN(parseFloat(str))?'':(f==='w'?fromU(parseFloat(str)):parseFloat(str)));
   if(!wasDone&&!fixing){ if(filled(s)) s.p=1; else delete s.p; }
   e.t=Date.now(); save();
   const inp=inputEl(i,f); if(inp&&inp.value!==str) inp.value=str;
@@ -2084,7 +2323,7 @@ function fillRow(i,w,r,advance){
   const wasDone=setDone(s);
   s.w=+w; s.r=+r; e.t=Date.now();
   const iw=inputEl(i,'w'), ir=inputEl(i,'r');
-  if(iw) iw.value=val(s.w); if(ir) ir.value=val(s.r);
+  if(iw) iw.value=fmtW(s.w); if(ir) ir.value=val(s.r);
   if(wasDone){ save(); paintRow(i); afterChange(); flashRow(i); if(PAD.on) paintPad(); return; }
   s.p=1;
   commitRow(i,advance!==false);
@@ -2216,10 +2455,10 @@ function paintPad(){
   if(!CUR||PAD.i==null) return;
   const s=CUR.e.sets[PAD.i]; if(!s) return;
   const warm=isWarm(s), nm=warm?'Warm-up':'Set '+pad2(workNo(PAD.i));
-  $('padLbl').textContent=(warm?'W':pad2(workNo(PAD.i)))+' '+(PAD.f==='w'?(CUR.ex.assist?'Assist':'Weight'):'Reps');
+  $('padLbl').textContent=(warm?'W':pad2(workNo(PAD.i)))+' '+(PAD.f==='w'?(CUR.ex.assist?'Assist':'Weight')+' · '+UNIT():'Reps');
   const C=$('padCall');
   const a=CUR.rd.action;
-  C.hidden=!a||warm; if(a&&!warm){ C.innerHTML='Call <b>'+a.wt+'×'+a.reps+'</b>'; C.onclick=()=>{ fillRow(PAD.i,a.wt,a.reps,true); buzz(10); }; }
+  C.hidden=!a||warm; if(a&&!warm){ C.innerHTML='Call <b>'+fmtW(a.wt)+'×'+a.reps+'</b>'; C.onclick=()=>{ fillRow(PAD.i,a.wt,a.reps,true); buzz(10); }; }
   /* the big key says what it does next: move to reps, or close out the set */
   let nextHTML;
   if(PAD.f==='w') nextHTML='Reps →';
@@ -2229,7 +2468,7 @@ function paintPad(){
   const keys=['1','2','3','4','5','6','7','8','9',(PAD.f==='w'?'.':''),'0','bs'];
   $('padGrid').innerHTML=
     '<button class="pk pk-next" data-k="next">'+nextHTML+'</button>'+
-    '<button class="pk pk-rep" data-k="rep"'+(last?'':' disabled')+' aria-label="Repeat the set you just did">Repeat<i>'+(last?last.w+'×'+last.r:'—')+'</i></button>'+
+    '<button class="pk pk-rep" data-k="rep"'+(last?'':' disabled')+' aria-label="Repeat the set you just did">Repeat<i>'+(last?fmtW(last.w)+'×'+last.r:'—')+'</i></button>'+
     keys.map(k=>{
       if(k==='') return '<span class="pk blank" aria-hidden="true"></span>';
       if(k==='bs') return '<button class="pk" data-k="bs" aria-label="Delete, hold to clear">'+BS+'</button>';
@@ -2290,7 +2529,7 @@ function paintPlates(ex,e){
   if(!ex.bar||ex.assist||!b){ slot.innerHTML=''; return; }
   const pm=plateMath(b.w,ex.bar);
   slot.innerHTML=(pm&&pm.length)
-    ? '<div class="plates"><span class="pl">Per side @ '+b.w+'</span>'+
+    ? '<div class="plates"><span class="pl">Per side @ '+fmtW(b.w)+' '+UNIT()+'</span>'+
       pm.map(p=>'<span class="plate">'+p.p+(p.n>1?' × '+p.n:'')+'</span>').join('')+'</div>' : '';
 }
 function paintGauge(ex,prev,e){
@@ -2306,8 +2545,8 @@ function paintGauge(ex,prev,e){
     notch.style.left='-3px';
     fill.style.width=now?'100%':'0%';
     fill.className='g2fill'+(now?' beat':'');
-    gL.textContent=now?'Est. 1RM '+now+' · baseline':'First time on this lift';
-    dN.textContent=now?String(now):'—'; dN.className=now?'':'flat';
+    gL.textContent=now?'Est. 1RM '+fmtE(now)+' · baseline':'First time on this lift';
+    dN.textContent=now?String(fmtE(now)):'—'; dN.className=now?'':'flat';
     dL.textContent=now?'est. 1RM':'log a set';
     return;
   }
@@ -2316,17 +2555,17 @@ function paintGauge(ex,prev,e){
   fill.style.width=Math.min(100,(now/max)*100)+'%';
   const beat=now>before;
   fill.className='g2fill'+(pb?' pb':(beat?' beat':''));
-  gL.textContent='vs '+wkShort(prev)+(prev.e&&prev.e.d?' · '+fmtShort(prev.e.d):'')+' · '+before+' est. 1RM'+(now?' → '+now:'');
+  gL.textContent='vs '+wkShort(prev)+(prev.e&&prev.e.d?' · '+fmtShort(prev.e.d):'')+' · '+fmtE(before)+' est. 1RM'+(now?' → '+fmtE(now):'');
   if(beat&&!wasBeat){
     g.classList.add('flash'); setTimeout(()=>g.classList.remove('flash'),520);
     const t=$('liftTitle'); if(t){ t.classList.remove('beat'); void t.offsetWidth; t.classList.add('beat'); t.classList.toggle('pbgold',pb); }
   }
   const diff=now-before;
   if(!now){ dN.textContent='—'; dN.className='flat'; dL.textContent='log a set'; }
-  else if(pb){ dN.textContent='+'+diff; dN.className='pb'; dL.textContent='best yet'; }
-  else if(diff>0){ dN.textContent='+'+diff; dN.className=''; dL.textContent='over '+wkShort(prev); }
+  else if(pb){ dN.textContent='+'+fmtE(diff); dN.className='pb'; dL.textContent='best yet'; }
+  else if(diff>0){ dN.textContent='+'+fmtE(diff); dN.className=''; dL.textContent='over '+wkShort(prev); }
   else if(diff===0){ dN.textContent='='; dN.className='flat'; dL.textContent='matched '+wkShort(prev); }
-  else { dN.textContent=String(diff); dN.className='flat'; dL.textContent='under '+wkShort(prev); }
+  else { dN.textContent=String(fmtE(diff)); dN.className='flat'; dL.textContent='under '+wkShort(prev); }
 }
 function histHTML(ex){
   const rows=[];
@@ -2338,26 +2577,27 @@ function histHTML(ex){
   const head='<div class="hist"><button class="hist-t" id="histT" aria-expanded="false" aria-controls="histB">'+
     '<span class="lbl">Previous</span><span class="hist-peek">';
   if(!rows.length) return head+'Nothing logged yet. This week is the baseline.</span><span class="chev">'+CHEV+'</span></button>'+
-    '<div class="hist-b" id="histB"><div class="histempty" style="padding:4px 0 10px">Whatever you log today becomes the number to beat next week.</div></div></div>';
+    '<div class="hist-b" id="histB"><div class="histempty" style="padding:4px 0 10px">Whatever you log today becomes the number to beat next week.</div>'+HIST_ALL+'</div></div>';
   let prev=null;
   const body=rows.map(r=>{
     const est=r.b.est, d=prev===null?null:est-prev; prev=est;
-    const arrow=d===null?'':d>0?'<i class="up">+'+d+'</i>':d<0?'<i class="dn">'+d+'</i>':'<i>=</i>';
+    const arrow=d===null?'':d>0?'<i class="up">+'+fmtE(d)+'</i>':d<0?'<i class="dn">'+fmtE(d)+'</i>':'<i>=</i>';
     const n=doneSets(r.e).length;
     const note=r.e.note?'<div class="hnote">'+esc(r.e.note)+'</div>':'';
     return '<div class="hrow"><span class="hw">WK '+pad2(r.w)+'</span>'+
-      '<span class="hv">'+r.b.w+' × '+r.b.r+'<span style="color:var(--faint)"> · '+n+' set'+(n>1?'s':'')+
+      '<span class="hv">'+fmtW(r.b.w)+' × '+r.b.r+'<span style="color:var(--faint)"> · '+n+' set'+(n>1?'s':'')+
       (r.e.rpe?' · RPE '+r.e.rpe:'')+'</span></span>'+
-      '<span class="he">'+est+arrow+'</span></div>'+note;
+      '<span class="he">'+fmtE(est)+arrow+'</span></div>'+note;
   }).join('');
   const last=rows[rows.length-1], pl=rows.length>1?rows[rows.length-2]:null;
   const dd=pl?last.b.est-pl.b.est:null;
-  const peek='WK '+pad2(last.w)+' <b>'+last.b.w+'×'+last.b.r+'</b> · '+last.b.est+
-    (dd===null?'':dd>0?' <span class="up">+'+dd+'</span>':dd<0?' <span class="dn">'+dd+'</span>':' =')+
+  const peek='WK '+pad2(last.w)+' <b>'+fmtW(last.b.w)+'×'+last.b.r+'</b> · '+fmtE(last.b.est)+
+    (dd===null?'':dd>0?' <span class="up">+'+fmtE(dd)+'</span>':dd<0?' <span class="dn">'+fmtE(dd)+'</span>':' =')+
     ' · '+rows.length+' wk'+(rows.length>1?'s':'');
   return head+peek+'</span><span class="chev">'+CHEV+'</span></button>'+
-    '<div class="hist-b" id="histB">'+body+'</div></div>';
+    '<div class="hist-b" id="histB">'+body+HIST_ALL+'</div></div>';
 }
+const HIST_ALL='<button class="hist-all" id="histAll">Every time, any plan · form cue</button>';
 
 /* a best yet: lime, gold and violet scatter from where the tap happened */
 function burstAt(x,y){
@@ -2414,7 +2654,7 @@ function sessionCard(x){
   const P=S.programs[x.pid], d=P&&P.days.find(y=>y.id===x.dayId);
   const exName=id=>{ for(const dd of (P?P.days:[])){ const f=dd.exercises.find(y=>y.id===id); if(f) return f.name; } return id; };
   const plan=(PRESETS[x.pid]&&PRESETS[x.pid].name)||(P&&P.name)||'';
-  const rows=x.lifts.map(l=>{ const b=bestSet(l.e); return '<div class="cal-l"><span>'+esc(exName(l.x))+'</span><b>'+(b?b.w+' × '+b.r:'')+'</b><i>'+doneSets(l.e).length+' sets</i></div>'; }).join('');
+  const rows=x.lifts.map(l=>{ const b=bestSet(l.e); return '<div class="cal-l"><span>'+esc(exName(l.x))+'</span><b>'+(b?fmtW(b.w)+' × '+b.r:'')+'</b><i>'+doneSets(l.e).length+' sets</i></div>'; }).join('');
   const open=x.pid===S.pid&&x.cyc===cycleNo();
   return '<div class="cal-s"><div class="cal-sh"><b>'+esc(d?d.tab:x.dayId)+'</b><span>'+esc(plan)+' · '+(x.cyc>1?'cycle '+x.cyc+' · ':'')+'week '+x.week+'</span></div>'+rows+
     (open?'<button class="chip cal-go" data-go="'+x.week+'|'+esc(x.dayId)+'">Open this day</button>':'')+'</div>';
@@ -2471,7 +2711,7 @@ function renderWeeksInner(viewing){
       }
       sq.push('<button data-s="'+st+'" class="'+((!viewing&&w===S.week)?'now':'')+(isDeload(w)?' dl':'')+
         '" data-w="'+w+'" data-i="'+i+'" style="animation-delay:'+(i*30+w*18)+'ms" aria-label="'+esc(ex.name)+' week '+w+
-        (b?', '+b.w+' for '+b.r:', nothing logged')+'"></button>');
+        (b?', '+fmtW(b.w)+' for '+b.r:', nothing logged')+'"></button>');
     }
     return '<div class="hrowx"><span class="hname">'+(ex.main?'<b>★</b>':'')+esc(ex.name)+'</span>'+
       '<span class="hsq">'+sq.join('')+'</span></div>';
@@ -2486,7 +2726,7 @@ function renderWeeksInner(viewing){
       const e=entry(w,d.id,ex.id,false), b=bestSet(e), n=doneSets(e).length, pb=b&&isPB(d.id,ex.id,w);
       grid+='<button class="wkcell wkval'+(b?' on':'')+((!viewing&&w===S.week)?' now':'')+(pb?' pb':'')+
         '" data-w="'+w+'" data-i="'+i+'" aria-label="'+esc(ex.name)+' week '+w+'">'+
-        (b? b.w+'<i>×'+b.r+' · '+n+'s</i>' : '·')+'</button>';
+        (b? fmtW(b.w)+'<i>×'+b.r+' · '+n+'s</i>' : '·')+'</button>';
     }
   });
   grid+='<div class="wkcell wkname wkfoot">Logged</div>';
@@ -2541,8 +2781,8 @@ function renderBoard(){
   recs.sort((a,b)=>b.est-a.est);
   const recRows=recs.slice(0,8).map((p,i)=>
     '<div class="prrow" style="animation-delay:'+(0.25+i*0.05).toFixed(2)+'s"><div><div class="prname">'+esc(p.name)+'</div>'+
-    '<div class="prmeta">Week '+p.week+' / '+p.wt+' × '+p.reps+'</div></div>'+
-    '<div class="prval">'+p.est+'</div></div>').join('');
+    '<div class="prmeta">Week '+p.week+' / '+fmtW(p.wt)+' × '+p.reps+'</div></div>'+
+    '<div class="prval">'+fmtE(p.est)+'</div></div>').join('');
 
   $('main').innerHTML='<div class="view"><div class="count">WEEK '+pad2(S.week)+'<span class="sep">/</span>VOLUME</div>'+
     '<h1 id="liftTitle" class="display">Board</h1>'+
@@ -2551,7 +2791,7 @@ function renderBoard(){
     '<div class="stats">'+
       '<div class="stat"><div class="v" data-to="'+st.sets+'">0</div><span class="k">sets logged</span></div>'+
       '<div class="stat"><div class="v'+(st.pbs?' gold':'')+'" data-to="'+st.pbs+'">0</div><span class="k">best yet</span></div>'+
-      '<div class="stat"><div class="v" data-to="'+Math.round(st.tons)+'" data-k="'+(st.tons>=10000?'k':'')+'">0</div><span class="k">lb moved</span></div>'+
+      '<div class="stat"><div class="v" data-to="'+fmtE(st.tons)+'" data-k="'+(fmtE(st.tons)>=10000?'k':'')+'">0</div><span class="k">'+UNIT()+' moved</span></div>'+
     '</div>'+
     '<div class="panel"><div class="panel-h"><b>Volume by muscle</b>'+
       '<span class="lbl">Solid done / dotted planned</span></div>'+rows+'</div>'+
@@ -2595,9 +2835,9 @@ function renderTrends(){
     }
     const dv=s[s.length-1].est-s[0].est, cls=dv>0?'':(dv<0?'down':'flat');
     cards+='<div class="trend"'+dl+'><div class="th"><b>'+esc(ex.name)+'</b>'+
-      '<span class="d '+cls+'">'+(dv>0?'+':'')+dv+' lb since wk '+s[0].week+'</span></div>'+
+      '<span class="d '+cls+'">'+(dv>0?'+':'')+fmtE(dv)+' '+UNIT()+' since wk '+s[0].week+'</span></div>'+
       sparkSVG(s)+'<div class="tnums">'+
-      s.map(p=>'<span>wk'+p.week+' <b>'+p.wt+'×'+p.reps+'</b></span>').join('')+'</div></div>';
+      s.map(p=>'<span>wk'+p.week+' <b>'+fmtW(p.wt)+'×'+p.reps+'</b></span>').join('')+'</div></div>';
   }));
   $('main').innerHTML='<div class="view"><div class="count">WHOLE BLOCK<span class="sep">/</span>MAIN LIFTS</div>'+
     '<h1 id="liftTitle" class="display">Trends</h1>'+
@@ -2719,12 +2959,16 @@ function dataHTML(){
       '<button data-t="auto" aria-pressed="'+(S.timerMode==='auto')+'">Auto</button>'+
       '<button data-t="manual" aria-pressed="'+(S.timerMode==='manual')+'">Tap</button>'+
       '<button data-t="off" aria-pressed="'+(S.timerMode==='off')+'">Off</button></div></div>'+
-    '<div class="srow"><div class="lab"><b>Bodyweight</b><i>Scores assisted lifts as bodyweight minus what is on the stack. Lb.</i></div>'+
-      '<input class="bwin" id="bwIn" inputmode="decimal" autocomplete="off" placeholder="—" value="'+(+S.bw>0?S.bw:'')+'" aria-label="Bodyweight in pounds"></div>'+
+    '<div class="srow"><div class="lab"><b>Bodyweight</b><i>Scores assisted lifts as bodyweight minus what is on the stack.</i></div>'+
+      '<input class="bwin" id="bwIn" inputmode="decimal" autocomplete="off" placeholder="—" value="'+(+S.bw>0?fmtW(S.bw):'')+'" aria-label="Bodyweight in '+(isKg()?'kilograms':'pounds')+'"></div>'+
     '<div class="srow"><div class="lab"><b>Sound and buzz</b><i>'+feedback+'</i></div>'+
     '<div class="segsm" id="segBeep">'+
       '<button data-b="1" aria-pressed="'+(S.beep===1)+'">On</button>'+
       '<button data-b="0" aria-pressed="'+(S.beep===0)+'">Off</button></div></div>'+
+    '<div class="srow"><div class="lab"><b>Units</b><i>Switch any time. What you logged stays the same weight.</i></div>'+
+    '<div class="segsm" id="segUnit">'+
+      '<button data-u="lb" aria-pressed="'+(!isKg())+'">lb</button>'+
+      '<button data-u="kg" aria-pressed="'+isKg()+'">kg</button></div></div>'+
     '<div class="lbl" style="margin:26px 0 4px">Your data</div>'+
     '<button class="act" id="actSummary">Show this day\'s summary</button>'+
     '<button class="act" id="actCycle">Start a new cycle</button>'+
@@ -2790,7 +3034,7 @@ function guideHTML(){
 
     '<h3>Adding weight</h3>'+
     '<p>Double progression. Add a rep inside the range until every set hits the top, then add load and drop back to the bottom. The target row does the math from your best set last week. On deload weeks it suggests 90 percent instead.</p>'+
-    '<p>Jumps scale with the lift: 10 pounds on heavy barbell work, 5 on lighter barbell and machines, 2.5 on cables and isolation.</p>'+
+    '<p>Jumps scale with the lift: '+(isKg()?'5 kg on heavy barbell work, 2.5 on lighter barbell and machines, 1.25 on cables and isolation.':'10 pounds on heavy barbell work, 5 on lighter barbell and machines, 2.5 on cables and isolation.')+'</p>'+
 
     '<h3>Reading the Board</h3>'+
     '<ul>'+
@@ -2829,6 +3073,8 @@ function wireProgram(){
       const ex=d.exercises.filter(x=>x.id===t.dataset.id)[0]; if(!ex) return;
       const f=t.dataset.ed;
       if(f==='name'||f==='reps'||f==='rest') ex[f]=t.value;
+      /* a renamed lift re-links to the library (or unlinks) */
+      if(f==='name'){ const m=libMatch(t.value); if(m) ex.lib=m; else delete ex.lib; }
       if(f==='sets'||f==='rpe') ex[f]=t.value===''?'':Number(t.value);
       prog().edited=true;
       save();
@@ -2839,9 +3085,18 @@ function wireProgram(){
       if(act==='day'){ S.editDay=b.dataset.id; save(); renderProgram(); return; }
       const d=getDay(S.editDay); if(!d) return;
       if(act==='add'){
-        d.exercises.push({id:'custom'+Date.now().toString(36),name:'New exercise',
-          sets:3,reps:'10-12',rpe:8,rest:'90 sec',m:{}});
-        prog().edited=true; buzz(12); save(); renderProgram(); toast('Exercise added'); return;
+        pickLift().then(L=>{
+          if(!L) return;
+          const big=!L.custom&&(L.eq==='bb'||L.eq==='tb'||/squat|press|deadlift|row|pull-up|chin-up|dip/i.test(L.name));
+          const x={id:'custom'+Date.now().toString(36),name:L.custom?(L.name||'New exercise'):L.name,
+            sets:3,reps:L.kind==='time'?'30-60':(L.kind==='dist'?'20-40':(big?'6-10':'10-15')),rpe:8,
+            rest:big?'2 min':'90 sec',m:L.custom?{}:Object.assign({},L.m)};
+          if(L.custom){ const m=libMatch(x.name); if(m) x.lib=m; }
+          else { x.lib=L.id; if(L.eq==='bb') x.bar=45; if(L.kind==='assist') x.assist=true; }
+          d.exercises.push(x);
+          prog().edited=true; buzz(12); save(); renderProgram(); toast(x.name+' added');
+        });
+        return;
       }
       if(act==='reset'){
         ask({title:'Reset this plan?', body:'Puts the original '+preset().name+' back. Your logged numbers are kept.', yes:'Reset plan'}).then(ok=>{
@@ -2890,7 +3145,10 @@ function wireProgram(){
       b.onclick=()=>{ S.beep=+b.dataset.b; buzz(14); save(); renderProgram(); };
     });
     const bw=$('bwIn');
-    if(bw){ bw.oninput=()=>{ const v=parseFloat(bw.value); S.bw=(v>0)?v:null; save(); }; bw.onblur=()=>{ if(+S.bw>0) bw.value=S.bw; }; }
+    if(bw){ bw.oninput=()=>{ const v=parseFloat(bw.value); S.bw=(v>0)?fromU(v):null; save(); }; bw.onblur=()=>{ if(+S.bw>0) bw.value=fmtW(S.bw); }; }
+    document.querySelectorAll('#segUnit button').forEach(b=>{
+      b.onclick=()=>{ if(S.unit===b.dataset.u) return; S.unit=b.dataset.u; buzz(14); save(); renderProgram(); toast('Weights in '+(isKg()?'kilograms':'pounds')); };
+    });
     if($('actSync')) $('actSync').onclick=async()=>{ await push(); await pull(); toast('Synced'); };
     if($('actSignOut')) $('actSignOut').onclick=()=>{
       ask({title:'Sign out?', body:'Your log stays in your account.', yes:'Sign out'}).then(ok=>{ if(ok) signOut(); });
@@ -3003,13 +3261,13 @@ function showSummary(){
 
   const rows=s.rows.map((r,i)=>{
     const dt=r.diff===null?'<span class="dt">new</span>'
-      :r.diff>0?'<span class="dt up">+'+r.diff+'</span>'
-      :r.diff===0?'<span class="dt">=</span>':'<span class="dt">'+r.diff+'</span>';
+      :r.diff>0?'<span class="dt up">+'+fmtE(r.diff)+'</span>'
+      :r.diff===0?'<span class="dt">=</span>':'<span class="dt">'+fmtE(r.diff)+'</span>';
     /* the BEST mark sits in the margin under the delta, so long lift names
        wrap by word and never fight it for room */
     return '<div class="p-row" style="animation-delay:'+(0.45+i*0.07).toFixed(2)+'s">'+
       '<span class="nm">'+esc(r.name)+'</span>'+
-      '<span class="sc">'+r.wt+' × '+r.reps+' · '+r.n+'s</span>'+
+      '<span class="sc">'+fmtW(r.wt)+' × '+r.reps+' · '+r.n+'s</span>'+
       dt.replace('</span>',(r.pb?'<em>best</em>':'')+'</span>')+'</div>';
   }).join('');
   const date=new Date().toLocaleDateString([], {month:'short',day:'numeric',year:'numeric'});
@@ -3026,10 +3284,10 @@ function showSummary(){
       '<div class="p-stats">'+
         '<div class="p-stat"><div class="v" data-to="'+s.sets+'">0</div><span class="k">sets done</span></div>'+
         '<div class="p-stat"><div class="v" data-to="'+s.beat+'">0</div><span class="k">beat last week</span></div>'+
-        '<div class="p-stat"><div class="v" data-to="'+Math.round(s.tons)+'">0</div><span class="k">lb moved</span></div>'+
+        '<div class="p-stat"><div class="v" data-to="'+fmtE(s.tons)+'">0</div><span class="k">'+UNIT()+' moved</span></div>'+
       '</div>'+
       '<div class="p-rows">'+rows+'</div>'+
-      '<div class="p-tot"><span>'+s.lifts+' of '+s.total+' lifts</span><span>'+fmtN(Math.round(s.tons))+' lb</span></div>'+
+      '<div class="p-tot"><span>'+s.lifts+' of '+s.total+' lifts</span><span>'+fmtN(fmtE(s.tons))+' '+UNIT()+'</span></div>'+
       '<div class="p-sig">Proof beats promises.</div>'+
     '</div><div class="tear"></div></div>'+
     '<div class="sumfoot"><button id="sumCopy">Copy</button><button id="sumShare">Share</button>'+
@@ -3042,9 +3300,9 @@ function showSummary(){
   if(s.pbs){ setTimeout(()=>{ const t=$('sumTitle'); if(t){ const r=t.getBoundingClientRect(); burstAt(r.left+Math.min(r.width,200)/2,r.top+r.height/2); } },500); }
 
   const text=[d.tab+' / Week '+S.week+' of '+WEEKS+' / '+PHASE[S.week].k]
-    .concat(s.rows.map(r=>r.name+'  '+r.wt+'lb x '+r.reps+' x '+r.n+' sets'+
-      (r.diff>0?'  (+'+r.diff+')':'')+(r.pb?'  BEST':'')))
-    .concat([s.sets+' sets · '+fmtN(Math.round(s.tons))+' lb moved']).join('\n');
+    .concat(s.rows.map(r=>r.name+'  '+fmtW(r.wt)+UNIT()+' x '+r.reps+' x '+r.n+' sets'+
+      (r.diff>0?'  (+'+fmtE(r.diff)+')':'')+(r.pb?'  BEST':'')))
+    .concat([s.sets+' sets · '+fmtN(fmtE(s.tons))+' '+UNIT()+' moved']).join('\n');
 
   $('sumDone').onclick=()=>{
     el.classList.remove('on'); document.body.style.overflow='';
@@ -3112,7 +3370,7 @@ function receiptPNG(s,d,head,lede,date){
       words.forEach(w=>{ const t=line?line+' '+w:w; if(x.measureText(t).width>W-2*P){ x.fillText(line,P,y); y+=52; line=w; } else line=t; });
       if(line){ x.fillText(line,P,y); y+=52; }
       y+=30; x.fillRect(P,y,W-2*P,4); y+=40;
-      const stats=[[s.sets,'SETS DONE'],[s.beat,'BEAT LAST WEEK'],[fmtN(Math.round(s.tons)),'LB MOVED']];
+      const stats=[[s.sets,'SETS DONE'],[s.beat,'BEAT LAST WEEK'],[fmtN(fmtE(s.tons)),UNIT().toUpperCase()+' MOVED']];
       stats.forEach((st,i)=>{ const cx=P+i*((W-2*P)/3); disp(72); x.fillText(String(st[0]),cx,y+60); mono(20,500); x.fillStyle='#6B675F'; x.fillText(st[1],cx,y+96); x.fillStyle='#0B0B0B'; });
       y+=130;
       /* dashed rule */
@@ -3124,15 +3382,15 @@ function receiptPNG(s,d,head,lede,date){
         x.fillText(nm,P,y);
         if(r.pb){ const nw=x.measureText(nm).width; mono(18,600); x.strokeStyle='#0B0B0B'; x.lineWidth=2; x.strokeRect(P+nw+16,y-24,86,32); x.fillText('BEST',P+nw+28,y-2); }
         mono(24,500); x.fillStyle='#6B675F'; x.textAlign='right';
-        x.fillText(r.wt+' × '+r.reps+' · '+r.n+'s',W-P-130,y);
+        x.fillText(fmtW(r.wt)+' × '+r.reps+' · '+r.n+'s',W-P-130,y);
         x.fillStyle=r.diff>0?'#0B0B0B':'#6B675F'; mono(24,r.diff>0?700:500);
-        x.fillText(r.diff===null?'new':r.diff>0?'+'+r.diff:r.diff===0?'=':String(r.diff),W-P,y);
+        x.fillText(r.diff===null?'new':r.diff>0?'+'+fmtE(r.diff):r.diff===0?'=':String(fmtE(r.diff)),W-P,y);
         x.textAlign='left';
         x.fillStyle='rgba(11,11,11,.3)'; for(let k=P;k<W-P;k+=12) x.fillRect(k,y+22,4,2);
         y+=rowH;
       });
       y+=10; x.fillStyle='#0B0B0B'; x.fillRect(P,y,W-2*P,4); y+=48;
-      mono(24,600); x.fillText((s.lifts+' OF '+s.total+' LIFTS'),P,y); x.textAlign='right'; x.fillText(fmtN(Math.round(s.tons))+' LB',W-P,y); x.textAlign='left';
+      mono(24,600); x.fillText((s.lifts+' OF '+s.total+' LIFTS'),P,y); x.textAlign='right'; x.fillText(fmtN(fmtE(s.tons))+' '+UNIT().toUpperCase(),W-P,y); x.textAlign='left';
       y+=70; serif(36); x.fillStyle='#6B675F'; x.textAlign='center'; x.fillText('Proof beats promises.',W/2,y); x.textAlign='left';
       /* tear */
       x.fillStyle='#0B0B0B'; const ty=H-40;
@@ -3172,7 +3430,7 @@ function paintDockSub(){
   const i=nextOpenRow(-1);
   if(i==null){ el.innerHTML='All sets logged · <b>'+esc($('dNext').textContent)+'</b>'; return; }
   const ps=CUR.prevSets[workIndex(i)], a=CUR.rd.action;
-  const tgt = a ? a.wt+' × '+a.reps : ps ? ps.w+' × '+ps.r : '';
+  const tgt = a ? fmtW(a.wt)+' × '+a.reps : ps ? fmtW(ps.w)+' × '+ps.r : '';
   el.innerHTML='Next · <b>set '+workNo(i)+'</b>'+(tgt?' · '+tgt:'');
 }
 function startTimer(sec,name){
@@ -3420,6 +3678,10 @@ function normalise(){
   })));
   Object.keys(S.logs||{}).forEach(pid=>stamp(S.logs[pid]));
   Object.keys(S.arch||{}).forEach(pid=>Object.keys(S.arch[pid]||{}).forEach(c=>stamp((S.arch[pid][c]||{}).logs)));
+  /* point every plan lift at the library when its name matches one */
+  Object.keys(S.programs||{}).forEach(pid=>{ const P=S.programs[pid]; if(!P||!P.days) return;
+    P.days.forEach(d=>d.exercises.forEach(x=>{ if(x.lib===undefined){ const m=libMatch(x.name); if(m) x.lib=m; } })); });
+  if(S.unit!=='kg') S.unit='lb';
   /* rebuild any plan whose stored copy predates the current version */
   Object.keys(PRESETS).forEach(id=>{
     /* a personal plan only lives in the state of someone who switched to it */
@@ -3554,6 +3816,7 @@ function mergeState(remote){
     if(remote.timerMode) S.timerMode=remote.timerMode;
     if(remote.beep!==undefined) S.beep=remote.beep;
     if(remote.bw!==undefined) S.bw=remote.bw;
+    if(remote.unit) S.unit=remote.unit;
     S.t=remoteT;
   }
   return true;
@@ -3720,6 +3983,40 @@ function needsChooser(){
   return true;
 }
 
+/* ---- THE LIFT SHEET ----
+   Tap a lift's name: what it works, one form cue, the best you have done,
+   and every time you have logged it, in any plan or cycle.              */
+function showLift(ex){
+  if(!ex) return;
+  const L=libOf(ex);
+  const mus=Object.keys(ex.m||{}).filter(k=>ex.m[k]>0).sort((a,b)=>ex.m[b]-ex.m[a]).map(k=>{ const f=MUSCLES.find(x=>x[0]===k); return f?f[1]:k; });
+  let hist;
+  if(L) hist=libHistory(L.id);
+  else {
+    hist=[]; const pid=S.pid, A=archOf(pid);
+    [[cycleNo(pid),S.logs[pid]]].concat(Object.keys(A).map(c=>[+c,(A[c]||{}).logs])).forEach(([c,Lg])=>
+      Object.keys(Lg||{}).forEach(w=>Object.keys(Lg[w]||{}).forEach(d=>{ const e=(Lg[w][d]||{})[ex.id]; if(hasData(e)) hist.push({pid:pid,cyc:c,week:+w,dayId:d,e:e}); })));
+    hist.sort((a,b)=>((b.e.d||'')+String(b.e.t||0).padStart(15,'0')).localeCompare((a.e.d||'')+String(a.e.t||0).padStart(15,'0')));
+  }
+  const many=hist.some(h=>h.pid!==S.pid);   /* name the plan once any row is from another one */
+  const rows=hist.slice(0,60).map(h=>{ const b=bestSet(h.e);
+    return '<div class="lh"><span class="lh-d">'+(h.e.d?esc(fmtShort(h.e.d)):'—')+'</span>'+
+      '<span class="lh-p">'+(many?esc(planName(h.pid))+' · ':'')+(h.cyc>1?'C'+h.cyc+' ':'')+'wk '+h.week+'</span>'+
+      '<b>'+(b?fmtW(b.w)+' × '+b.r:'')+'</b><i>'+(b?fmtE(b.est):'')+'</i></div>'; }).join('');
+  const best=hist.reduce((m,h)=>{ const b=bestSet(h.e); return b&&(!m||b.est>m.est)?b:m; },null);
+  $('shLiftIn').innerHTML=
+    '<div class="lbl">'+esc((L?EQN[L.eq]:'Your own lift')+(mus.length?' · '+mus.join(', '):''))+'</div>'+
+    '<h2 class="lsh-t" id="shLiftT">'+esc(ex.name)+'</h2>'+
+    (L&&L.cue?'<p class="lsh-cue">'+esc(L.cue)+'</p>':'')+
+    (best?'<div class="lsh-best"><span class="lbl">Best ever</span><b>'+fmtW(best.w)+' × '+best.r+'</b><i>'+fmtE(best.est)+' est. 1RM</i></div>':'')+
+    '<div class="sub-h"><b>Every time</b><span class="lbl">'+hist.length+' logged</span></div>'+
+    (rows?'<div class="lh lh-h"><span>Date</span><span>When</span><span>Best set</span><span>1RM</span></div>'+rows
+         :'<p class="cal-empty">Nothing logged yet. Every set you log shows up here, whatever plan it was in.</p>')+
+    '<p class="lsh-note">Est. 1RM is worked out from your best set. Use it to compare weeks, not as a max to go test.</p>';
+  $('shLift').scrollTop=0;
+  $('scrim').classList.add('on'); $('shLift').classList.add('on'); buzz(8);
+}
+
 /* ---- NEXT CYCLE ----
    The finished cycle is filed under S.arch and the plan starts again at
    week 1. prevEntry reaches back into it, so week 1 has a call for every
@@ -3851,6 +4148,40 @@ function setupSW(){
     });
     document.addEventListener('visibilitychange',()=>{ if(document.visibilityState==='visible') reg.update().catch(()=>{}); });
   }).catch(()=>{});
+}
+
+/* The library picker: type to filter, tap a lift. Resolves the library
+   entry, {custom:true,name} for a lift that is not in it, or null.     */
+function pickLift(){
+  return new Promise(res=>{
+    if(dlgDone) dlgDone(false);
+    const el=$('dlg'), act=el.querySelector('.dlg-act'), keep=act.innerHTML;
+    $('dlgT').textContent='Add a lift'; $('dlgB').textContent='';
+    act.classList.add('list');
+    act.innerHTML='<input class="lsearch" id="lsearch" type="search" placeholder="Search '+LIB.length+' lifts" autocomplete="off" aria-label="Search lifts">'+
+      '<div class="llist" id="llist"></div><button class="opt-no">Cancel</button>';
+    const list=act.querySelector('#llist'), q=act.querySelector('#lsearch');
+    const paint=()=>{
+      const t=normName(q.value), typed=q.value.trim();
+      const hits=LIB.filter(x=>!t||t.split(' ').every(w=>normName(x.name+' '+x.alias.join(' ')+' '+(EQN[x.eq]||'')).includes(w)));
+      list.innerHTML=hits.map(x=>'<button class="opt" data-id="'+x.id+'"><span>'+esc(x.name)+'</span><i>'+esc(EQN[x.eq]||'')+'</i></button>').join('')+
+        '<button class="opt opt-own" data-id="__own"><span>'+(typed?'Add “'+esc(typed)+'” as your own':'Your own lift, not on the list')+'</span></button>';
+      list.querySelectorAll('.opt').forEach(b=>{ b.onclick=()=>{ buzz(10);
+        finish(b.dataset.id==='__own'?{custom:true,name:typed}:LIBX[b.dataset.id]); }; });
+    };
+    const key=e=>{ if(e.key==='Escape') finish(null); };
+    function finish(v){
+      if(dlgDone!==finish) return;
+      dlgDone=null; el.classList.remove('on'); document.removeEventListener('keydown',key);
+      act.classList.remove('list'); act.innerHTML=keep; res(v===false?null:v);
+    }
+    dlgDone=finish;
+    q.oninput=paint; paint();
+    act.querySelector('.opt-no').onclick=()=>finish(null);
+    el.onclick=e=>{ if(e.target===el) finish(null); };
+    document.addEventListener('keydown',key);
+    el.classList.add('on');
+  });
 }
 
 /* choose({title, body, options:[{label,value}]}) resolves the value, or
