@@ -1741,7 +1741,7 @@ function prevEntry(dayId,exId,week,cyc){
   /* nothing in this plan: the same library lift in another plan. Only for
      the top-level ask, never inside a cycle walk (the stall check). */
   if(!cyc&&!VIEW_CYC){
-    const ex=exIn(S.pid,exId), h=ex&&ex.lib?libHistory(ex.lib).filter(x=>x.pid!==S.pid):[];
+    const ex=exIn(S.pid,exId), h=ex&&ex.lib?libHistory(ex.lib).filter(x=>x.pid!==S.pid&&isRecent(x.e)):[];
     if(h.length) return {week:h[0].week,e:h[0].e,cyc:h[0].cyc>1?h[0].cyc:null,plan:h[0].pid};
   }
   return null;
@@ -2272,6 +2272,13 @@ function exIn(pid,exId){
   const P=S.programs[pid]; if(!P||!P.days) return null;
   for(const d of P.days){ const x=d.exercises.find(y=>y.id===exId); if(x) return x; }
   return null;
+}
+/* history only carries between plans when it is recent: months-old (or
+   undated) numbers from another plan make a worse call than a baseline */
+const CARRY_DAYS=90;
+function isRecent(e){
+  const ms=e&&(+e.t||(e.d?new Date(e.d+'T12:00:00').getTime():0));
+  return !!ms&&Date.now()-ms<=CARRY_DAYS*864e5;
 }
 const planName=pid=>((S.programs[pid]||{}).name)||(PRESETS[pid]&&PRESETS[pid].name)||'another plan';
 /* every logged entry of one library lift, in every plan and cycle, newest

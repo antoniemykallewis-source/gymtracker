@@ -215,6 +215,14 @@ def main():
         check(rd['wt']==145 and rd['reps']==10, 'the carried call is rebuilt for this plan\'s reps (150x10 at 10-12 -> 145x10): %s' % rd)
         check('Heavy Rotation' in J("document.querySelector('.read-lbl').textContent"), 'Last time names the plan it came from')
         check(J("prevEntry(S.day,lift().id,1,1)===null"), 'the stall check never reads another plan')
+        AGE = """(ms)=>{ const L=S.logs['heavy-rotation']; window.__aged=window.__aged||[];
+            Object.keys(L).forEach(w=>Object.keys(L[w]).forEach(d=>Object.keys(L[w][d]).forEach(x=>{ const ex=exIn('heavy-rotation',x), e=L[w][d][x];
+              if(ex&&ex.lib==='pulldown'&&hasData(e)){ if(ms){ window.__aged.push([e,e.t,e.d]); e.t=Date.now()-ms; e.d=localDate(e.t); } } })));
+            if(!ms){ window.__aged.forEach(([e,t,d])=>{ e.t=t; e.d=d; }); window.__aged=[]; } save(); }"""
+        J(AGE, 200*86400000)
+        check(J("readout(S.day,lift(),S.week).head")=='Baseline it.', 'months-old numbers from another plan are not carried over')
+        J(AGE, 0)
+        check(J("readout(S.day,lift(),S.week).head").startswith('Carried'), 'recent ones are')
         check(J("bestBefore(S.day,lift().id,S.week)")>=200, 'personal bests count the other plan too')
         # the lift sheet
         pg.tap('#liftTitle'); pg.wait_for_timeout(450)
