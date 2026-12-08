@@ -104,6 +104,38 @@ def main():
         check(not errors, 'no JS errors: %s' % errors[:3])
         ctx.close()
 
+        # ---------- small phones: sets above the dock, keypad over the tabs ----------
+        for (w, h) in [(375, 667), (393, 659)]:
+            ctx, pg, errors, _ = new_page(b, w, h)
+            pg.goto(url); pg.wait_for_timeout(900)
+            J = pg.evaluate
+            J("S.day=days()[2].id; S.idx=0; S.week=3; S.tab='train'; save(); location.reload();"); pg.wait_for_timeout(1200)
+            gap = J("(()=>{const r=rowEl(nextOpenRow(-1)).getBoundingClientRect();return Math.round(document.getElementById('dock').getBoundingClientRect().top-r.bottom);})()")
+            check(gap >= 0, '%dx%d: the next open set is above the dock on open (%dpx clear)' % (w, h, gap))
+            J("document.getElementById('dNext').click()"); pg.wait_for_timeout(800)
+            gap = J("(()=>{const r=rowEl(nextOpenRow(-1)).getBoundingClientRect();return Math.round(document.getElementById('dock').getBoundingClientRect().top-r.bottom);})()")
+            check(gap >= 0 and J("document.getElementById('callBtn').getBoundingClientRect().top>=document.getElementById('bar').offsetHeight-1"),
+                  '%dx%d: after Save + next, the call and the next set are both on screen' % (w, h))
+            n = J("nextOpenRow(-1)")
+            pg.tap('input[data-i="%d"][data-f="w"]' % n); pg.wait_for_timeout(600)
+            check(J("document.getElementById('tabs').getBoundingClientRect().top>=innerHeight-1"), '%dx%d: the keypad covers the tab bar' % (w, h))
+            check(J("rowEl(PAD.i).getBoundingClientRect().bottom<=document.getElementById('pad').getBoundingClientRect().top"), '%dx%d: the active set stays above the keypad' % (w, h))
+            pg.tap('#padX'); pg.wait_for_timeout(300)
+            small = J("""(()=>{const ok=new Set(['lp','pad-fill','padX','hapSwitch']);return [...document.querySelectorAll('button,a,input')].filter(e=>{if(!e.offsetParent)return false;const r=e.getBoundingClientRect();if(!r.width||r.bottom<0||r.top>innerHeight)return false;if([...e.classList].some(c=>ok.has(c))||ok.has(e.id))return false;return Math.min(r.width,r.height)<44;}).map(e=>e.id||e.className)})()""")
+            check(not small, '%dx%d: every control on the train screen is at least 44px: %s' % (w, h, small))
+            check(not J("document.documentElement.scrollWidth>innerWidth+1"), '%dx%d: nothing runs off the side' % (w, h))
+            check(not errors, '%dx%d: no JS errors: %s' % (w, h, errors[:3]))
+            ctx.close()
+
+        # ---------- text size ----------
+        ctx, pg, errors, _ = new_page(b, 375, 667)
+        pg.goto(url); pg.wait_for_timeout(900)
+        J = pg.evaluate
+        check(J("getComputedStyle(document.documentElement).getPropertyValue('--ts').trim()") != '', 'text scale is wired to the page')
+        J("document.documentElement.style.setProperty('--ts','1.35');document.documentElement.style.setProperty('--ts2','1.15');"); pg.wait_for_timeout(300)
+        check(not J("document.documentElement.scrollWidth>innerWidth+1"), 'largest text size: nothing runs off the side')
+        ctx.close()
+
         # ---------- personal plan stays account-only ----------
         ctx, pg, errors, _ = new_page(b)
         pg.goto(url); pg.wait_for_timeout(600)
