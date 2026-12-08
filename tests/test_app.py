@@ -136,6 +136,66 @@ def main():
         check(not J("document.documentElement.scrollWidth>innerWidth+1"), 'largest text size: nothing runs off the side')
         ctx.close()
 
+        # ---------- history: dates, calendar, cycles, moving lifts ----------
+        ctx, pg, errors, _ = new_page(b)
+        pg.goto(url); pg.wait_for_timeout(900)
+        J = pg.evaluate
+        J("S.day=days()[2].id; S.idx=0; S.week=3; S.tab='train'; save(); renderAll();"); pg.wait_for_timeout(300)
+        J("fillRow(nextOpenRow(-1),205,8,true)"); pg.wait_for_timeout(200)
+        check(J("CUR.e.d===localDate(Date.now())"), 'a logged lift is dated today')
+        check(J("Object.values(S.logs[S.pid]).every(W=>Object.values(W).every(D=>Object.values(D).every(e=>!hasData(e)||!!e.d)))"), 'every logged lift has a date (demo back-filled)')
+        J("delete S.logs[S.pid]['1'][days()[0].id][days()[0].exercises[0].id].d; save(); location.reload();"); pg.wait_for_timeout(1000)
+        check(J("!!S.logs[S.pid]['1'][days()[0].id][days()[0].exercises[0].id].d"), 'old entries without a date get one from when they were saved')
+        # calendar
+        J("S.tab='weeks'; S.wkView='cal'; S.calM=null; save(); renderAll();"); pg.wait_for_timeout(300)
+        check(J("allSessions().length")>=13, 'calendar sees every demo session: %d' % J("allSessions().length"))
+        first = J("allSessions()[allSessions().length-1].date")
+        J("(d)=>{S.calM=d.slice(0,7); S.calD=d; save(); renderCalendar();}", first); pg.wait_for_timeout(300)
+        check(J("document.querySelectorAll('.cal-c.on').length")>=1 and J("document.querySelectorAll('.cal-s .cal-l').length")>=1, 'calendar marks training days and lists the lifts for a day')
+        check(not J("document.documentElement.scrollWidth>innerWidth+1"), 'calendar fits the screen')
+        # PB across cycles + next cycle
+        J("S.tab='train'; S.week=12; S.day=days()[days().length-1].id; S.idx=0; save(); renderAll();"); pg.wait_for_timeout(300)
+        J("fillRow(nextOpenRow(-1),100,10,true)"); pg.wait_for_timeout(200)
+        J("showSummary()"); pg.wait_for_timeout(400)
+        check(J("document.getElementById('sumDone').textContent")=='Cycle 1 doneNext cycle', 'the last day of week 12 offers the next cycle')
+        J("document.getElementById('sumDone').click()"); pg.wait_for_timeout(300)
+        check(J("document.getElementById('dlg').classList.contains('on')"), 'starting a cycle asks first')
+        pg.tap('#dlgYes'); pg.wait_for_timeout(500)
+        check(J("cycleNo()===2 && S.week===1 && !!archOf()[1] && Object.keys(archOf()[1].logs).length>=3 && Object.values(S.logs[S.pid]).every(W=>Object.values(W).every(D=>Object.values(D).every(e=>!hasData(e))))"), 'cycle 1 is filed and cycle 2 starts with nothing logged, at week 1')
+        check(J("document.getElementById('wkA').textContent").startswith('C2'), 'header shows cycle 2')
+        J("S.day=days()[0].id; S.idx=0; save(); renderAll();"); pg.wait_for_timeout(300)
+        check(J("CUR.rd.head")!='Baseline it.' and J("!!(CUR.rd.last&&CUR.rd.last.cyc===1)"), 'week 1 of cycle 2 has a real call from cycle 1')
+        check(J("CUR.rd.last.week")==3, 'the carried-over numbers come from the last full week, not a deload')
+        check('C1' in J("document.getElementById('gL').textContent"), 'the gauge says it is comparing against cycle 1')
+        best1 = J("bestBefore(days()[0].id, days()[0].exercises[0].id, 1)")
+        check(best1 > 0, 'personal bests reach back into cycle 1')
+        # weeks: browse the finished cycle
+        J("S.tab='weeks'; S.wkView='cycle'; S.wkCyc=1; save(); renderAll();"); pg.wait_for_timeout(300)
+        check('READ ONLY' in J("document.querySelector('#main .count').textContent") and J("document.querySelectorAll('.wkval.on').length")>0, 'Weeks shows the finished cycle, read only')
+        J("document.querySelector('.wkval.on').click()"); pg.wait_for_timeout(200)
+        check(J("S.tab")=='weeks', 'a finished cycle cannot be edited from Weeks')
+        # sync across cycles
+        J("""(()=>{ const r=JSON.parse(JSON.stringify(S)); r.t=1; r.cyc={}; r.cyc[S.pid]=1; r.arch={}; r.logs={}; r.logs[S.pid]={'6':{}};
+           r.logs[S.pid]['6'][days()[0].id]={}; r.logs[S.pid]['6'][days()[0].id][days()[0].exercises[0].id]={sets:[{w:300,r:5}],t:5,d:'2026-01-01'};
+           mergeState(r); })()""")
+        check(J("!!archOf()[1].logs['6'] && !S.logs[S.pid]['6']"), 'sync: a phone still on cycle 1 files its sets into cycle 1, not cycle 2')
+        J("""(()=>{ const r=JSON.parse(JSON.stringify(S)); r.t=1; r.cyc={}; r.cyc[S.pid]=3; r.logs={}; r.logs[S.pid]={'2':{}};
+           r.logs[S.pid]['2'][days()[0].id]={}; r.logs[S.pid]['2'][days()[0].id][days()[0].exercises[0].id]={sets:[{w:200,r:8}],t:9,d:'2026-02-01'};
+           window.__c2=JSON.stringify(S.logs[S.pid]); mergeState(r); })()""")
+        check(J("cycleNo()===3 && !!S.logs[S.pid]['2'] && JSON.stringify(archOf()[2].logs)===window.__c2"), 'sync: a phone that started cycle 3 wins, and this phone files its cycle 2')
+        # move a lift with its history
+        J("S.tab='program'; S.progTab='edit'; S.editDay=days()[0].id; save(); renderAll();"); pg.wait_for_timeout(300)
+        xid = J("days()[0].exercises[0].id")
+        J("(x)=>{ const L=S.logs[S.pid]; L['1']=L['1']||{}; L['1'][days()[0].id]=L['1'][days()[0].id]||{}; L['1'][days()[0].id][x]={sets:[{w:135,r:10}],t:Date.now(),d:localDate(Date.now())}; save(); }", xid)
+        J("document.querySelector('button[data-ed=move]').click()"); pg.wait_for_timeout(300)
+        check(J("document.querySelectorAll('#dlg .opt').length")==J("days().length-1"), 'Move offers every other day')
+        to = J("days()[1].id")
+        J("document.querySelector('#dlg .opt').click()"); pg.wait_for_timeout(300)
+        check(J("(x)=>getDay(days()[1].id).exercises.some(e=>e.id===x) && !getDay(days()[0].id).exercises.some(e=>e.id===x)", xid), 'the lift moves to the chosen day')
+        check(J("(x)=>!!S.logs[S.pid]['1'][days()[1].id][x] && !S.logs[S.pid]['1'][days()[0].id][x]", xid), 'its logged numbers move with it')
+        check(not errors, 'no JS errors (history): %s' % errors[:3])
+        ctx.close()
+
         # ---------- personal plan stays account-only ----------
         ctx, pg, errors, _ = new_page(b)
         pg.goto(url); pg.wait_for_timeout(600)

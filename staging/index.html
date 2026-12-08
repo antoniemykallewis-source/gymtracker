@@ -553,6 +553,42 @@ body.timing .pad-time{display:flex}
 .wkval.on.now{color:var(--lime)}
 .wkval.pb{color:var(--gold)}
 .wkfoot{font-size:calc(10px*var(--ts));color:var(--faint);border-bottom:0;padding-top:11px}
+.vseg{display:grid;grid-template-columns:1fr 1fr;border:1px solid var(--rule-2);margin:2px 0 16px}
+.vseg button{height:44px;font-family:'Martian Mono',monospace;font-size:calc(10px*var(--ts2));font-weight:600;letter-spacing:.1em;
+  text-transform:uppercase;color:var(--dim);transition:background .16s,color .16s}
+.vseg button[aria-selected="true"]{background:var(--paper);color:var(--ink)}
+.cycchips{display:flex;gap:6px;flex-wrap:wrap;margin:0 0 14px}
+.cal-stats{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin:14px 0 18px}
+.cal-stats div{border:1px solid var(--rule-2);padding:10px 10px 9px;display:flex;flex-direction:column;gap:5px;min-width:0}
+.cal-stats b{font-family:'Archivo',sans-serif;font-weight:900;font-stretch:111%;font-size:22px;line-height:1;letter-spacing:-.03em;white-space:nowrap}
+.cal-stats span{font-family:'Martian Mono',monospace;font-size:calc(9px*var(--ts2));letter-spacing:.08em;text-transform:uppercase;color:var(--faint)}
+.cal-nav{display:flex;align-items:center;justify-content:space-between;margin-bottom:8px}
+.cal-nav span{font-family:'Martian Mono',monospace;font-size:calc(11px*var(--ts2));font-weight:600;letter-spacing:.1em;text-transform:uppercase}
+.cal-nav button{width:44px;height:44px;border:1px solid var(--rule-2);color:var(--paper);font-size:20px;line-height:1}
+.cal-nav button:active,.cal-c:active{transform:scale(.95)}
+.cal-grid{display:grid;grid-template-columns:repeat(7,1fr);gap:3px}
+.cal-h{text-align:center;font-family:'Martian Mono',monospace;font-size:calc(9px*var(--ts2));color:var(--faint);padding:4px 0}
+.cal-c{aspect-ratio:1;min-height:38px;border:1px solid var(--rule);font-family:'Martian Mono',monospace;font-size:calc(12px*var(--ts2));
+  color:var(--dim);position:relative;display:grid;place-items:center;transition:transform .1s}
+.cal-c.cal-gap{border:0}
+.cal-c.on{background:var(--lime);border-color:var(--lime);color:var(--ink);font-weight:600}
+.cal-c.today{border-color:var(--paper);color:var(--paper)}
+.cal-c.on.today{color:var(--ink);box-shadow:inset 0 0 0 2px var(--ink)}
+.cal-c.sel{outline:2px solid var(--paper);outline-offset:1px}
+.cal-c i{position:absolute;top:2px;right:4px;font-style:normal;font-size:8px}
+.cal-day{margin-top:6px}
+.cal-empty{color:var(--faint);font-size:calc(14px*var(--ts));margin:16px 0}
+.cal-s{border:1px solid var(--rule-2);padding:12px;margin-top:8px}
+.cal-sh{display:flex;justify-content:space-between;align-items:baseline;gap:10px;margin-bottom:6px}
+.cal-sh b{font-family:'Archivo',sans-serif;font-weight:900;font-stretch:111%;font-size:calc(16px*var(--ts));text-transform:uppercase;letter-spacing:-.03em}
+.cal-sh span{font-family:'Martian Mono',monospace;font-size:calc(9.5px*var(--ts2));letter-spacing:.06em;text-transform:uppercase;color:var(--faint);text-align:right}
+.cal-l{display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:10px;align-items:baseline;padding:7px 0;border-top:1px solid var(--rule);font-size:calc(14px*var(--ts))}
+.cal-l b{font-family:'Martian Mono',monospace;font-weight:600;font-size:calc(12px*var(--ts2))}
+.cal-l i{font-style:normal;font-family:'Martian Mono',monospace;font-size:calc(10px*var(--ts2));color:var(--faint)}
+.cal-go{margin-top:10px}
+.dlg-act.list{grid-template-columns:1fr}
+.dlg-act .opt{color:var(--paper);text-align:left;padding:0 16px;font-size:calc(11px*var(--ts2))}
+.dlg-act .opt:active{border-color:var(--lime)}
 .gridnote{font-size:calc(13px*var(--ts));color:var(--faint);margin-top:16px;line-height:1.55}
 .sub-h{display:flex;justify-content:space-between;align-items:baseline;margin:26px 0 8px}
 .sub-h b{font-family:'Archivo',sans-serif;font-weight:900;font-stretch:111%;font-size:calc(17px*var(--ts));letter-spacing:-.04em;text-transform:uppercase}
@@ -1305,7 +1341,22 @@ const r1=n=>Math.round(n*10)/10;
 const preset=()=>PRESETS[S.pid]||PRESETS[DEFAULT_PID];
 const prog=()=>S.programs[S.pid];
 const days=()=>prog().days;
-const logOf=()=>S.logs[S.pid];
+/* ---- CYCLES ----
+   Each 12-week run of a plan is a cycle. The current one lives in
+   S.logs[plan]; finished ones move to S.arch[plan][n].logs; S.cyc[plan] is
+   the current cycle number (1 when missing). VIEW_CYC is set only while the
+   Weeks tab draws an older cycle, so the same helpers read that one. */
+let VIEW_CYC=null;
+const cycleNo=pid=>((S.cyc||{})[pid||S.pid])||1;
+const archOf=pid=>((S.arch||{})[pid||S.pid])||{};
+const cycNow=()=>VIEW_CYC||cycleNo();
+function logsFor(c,pid){ pid=pid||S.pid; return c===cycleNo(pid)?S.logs[pid]:((archOf(pid)[c]||{}).logs); }
+const logOf=()=>logsFor(cycNow());
+/* local calendar dates as YYYY-MM-DD */
+function localDate(ms){ const d=new Date(ms); return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0'); }
+function parseDay(v){ const a=String(v).split('-').map(Number); return new Date(a[0],a[1]-1,a[2]); }
+const fmtShort=v=>parseDay(v).toLocaleDateString('en-US',{month:'short',day:'numeric'});
+const fmtLong=v=>parseDay(v).toLocaleDateString('en-US',{weekday:'short',month:'short',day:'numeric'});
 function getDay(id){ const d=days().filter(x=>x.id===id); return d.length?d[0]:null; }
 const dayObj=()=>getDay(S.day)||days()[0];
 const lift=()=>dayObj().exercises[S.idx];
@@ -1370,13 +1421,32 @@ function tonnage(e){ let t=0; doneSets(e).forEach(s=>t+=effLoad(e,s.w)*(+s.r)); 
 function stepW(ex,w,d){ return ex.assist ? r1(Math.max(0,w-d)) : r1(w+d); }
 function scaleW(ex,w,f){ if(!ex.assist) return loadable(w*f); const bw=bodyweight(); return loadable(Math.max(0,bw-(bw-w)*f)); }
 
-function prevEntry(dayId,exId,week){
+/* The last logged entry before (cycle, week): this cycle first, then the
+   cycles before it, newest first. In an older cycle the same lift counts on
+   any day, and deload weeks are skipped when a full week exists, so a new
+   cycle starts from real working numbers. Results from an older cycle
+   carry .cyc so labels can say so. */
+function prevEntry(dayId,exId,week,cyc){
+  const cur=cyc||cycNow();
   for(let w=week-1;w>=1;w--){
-    const e=entry(w,dayId,exId,false);
-    if(hasData(e)) return {week:w,e};
+    const L=logsFor(cur), e=L&&L[w]&&L[w][dayId]&&L[w][dayId][exId];
+    if(hasData(e)) return cur===cycNow()?{week:w,e:e}:{week:w,e:e,cyc:cur};
+  }
+  for(let c=cur-1;c>=1;c--){
+    const L=logsFor(c); if(!L) continue;
+    for(const pass of [0,1]){
+      for(let w=WEEKS;w>=1;w--){
+        if(pass===0&&isDeload(w)) continue;
+        const W=L[w]||{};
+        const ids=[dayId].concat(Object.keys(W).filter(x=>x!==dayId));
+        for(const d of ids){ const e=W[d]&&W[d][exId]; if(hasData(e)) return {week:w,e:e,cyc:c}; }
+      }
+    }
   }
   return null;
 }
+const wkLabel=p=>(p.cyc?'cycle '+p.cyc+' · ':'')+'week '+pad2(p.week);
+const wkShort=p=>(p.cyc?'C'+p.cyc+' ':'')+'week '+p.week;
 function seriesFor(dayId,exId){
   const out=[];
   for(let w=1;w<=WEEKS;w++){
@@ -1389,6 +1459,11 @@ function seriesFor(dayId,exId){
 function bestBefore(dayId,exId,week){
   let b=0;
   for(let w=1;w<week;w++){ const x=bestSet(entry(w,dayId,exId,false)); if(x) b=Math.max(b,x.est); }
+  /* every earlier cycle counts too, the lift on any day */
+  for(let c=cycNow()-1;c>=1;c--){
+    const L=logsFor(c)||{};
+    Object.keys(L).forEach(w=>Object.keys(L[w]||{}).forEach(d=>{ const x=bestSet(L[w][d][exId]); if(x) b=Math.max(b,x.est); }));
+  }
   return b;
 }
 function isPB(dayId,exId,week){
@@ -1479,7 +1554,7 @@ function readout(dayId, ex, week){
   /* stalled: the last two logged weeks both missed the bottom of the range */
   let stalled=false;
   if(rng){
-    const prior = prevEntry(dayId, ex.id, p.week);
+    const prior = prevEntry(dayId, ex.id, p.week, p.cyc||cycNow());
     const pb = prior ? bestSet(prior.e) : null;
     stalled = best.r < rng.low && !!pb && pb.r < rng.low;
   }
@@ -1557,7 +1632,7 @@ function readHTML(rd, e){
     const sets=doneSets(rd.last.e);
     const note=(rd.last.e.note||'').trim();
     lastBlock='<div class="read-last">'+
-      '<div class="read-lbl">Last time / week '+String(rd.last.week).padStart(2,'0')+'</div>'+
+      '<div class="read-lbl">Last time / '+wkLabel(rd.last)+'</div>'+
       '<div class="read-sets">'+
         sets.map(s=>'<span class="rset">'+s.w+'<i>×'+s.r+'</i></span>').join('')+
         (rd.last.e.rpe?'<span class="rrpe">RPE '+rd.last.e.rpe+'</span>':'')+
@@ -1746,7 +1821,7 @@ function paintBarLift(){
   else { n.textContent=VIEWNAME[S.tab]||''; s.textContent=''; }
 }
 function renderHeader(){
-  $('wkA').textContent='WEEK '+pad2(S.week)+' / '+WEEKS;
+  $('wkA').textContent=(cycleNo()>1?'C'+cycleNo()+' · ':'')+'WEEK '+pad2(S.week)+' / '+WEEKS;
   $('wkB').innerHTML='<i></i>'+esc(PHASE[S.week].k)+' · Block '+MESO[S.week];
   paintRing(); paintPhase();
 
@@ -1868,7 +1943,7 @@ function renderLift(dir){
     '</div>'+
     '<div class="callx" id="callx"><div class="callx-in">'+
       '<p class="call-why">'+esc(rd.why+(ex.assist&&!(+S.bw>0)?' Add your bodyweight under Program › Data and this lift gets a real 1RM.':''))+'</p>'+
-      (prev?'<div class="read-last"><div class="read-lbl">Last time / week '+pad2(prev.week)+'</div>'+
+      (prev?'<div class="read-last"><div class="read-lbl">Last time / '+wkLabel(prev)+'</div>'+
         '<div class="read-sets">'+prevSets.map(s=>'<span class="rset">'+s.w+'<i>×'+s.r+'</i></span>').join('')+
         (prev.e.rpe?'<span class="rrpe">RPE '+prev.e.rpe+'</span>':'')+'</div>'+
         ((prev.e.note||'').trim()?'<div class="read-note">“'+esc(prev.e.note.trim())+'”</div>':'')+
@@ -2030,7 +2105,7 @@ function commitRow(i,advance){
     buzz(6); return false;
   }
   const wasPB=isPB(S.day,CUR.ex.id,S.week);
-  delete s.p; e.t=Date.now(); save();
+  delete s.p; e.t=Date.now(); if(!e.d) e.d=localDate(e.t); save();
   if(CUR.rowWasDone) CUR.rowWasDone[i]=true;
   const row=rowEl(i);
   if(row){ row.classList.remove('pend'); row.classList.add('done'); }
@@ -2241,7 +2316,7 @@ function paintGauge(ex,prev,e){
   fill.style.width=Math.min(100,(now/max)*100)+'%';
   const beat=now>before;
   fill.className='g2fill'+(pb?' pb':(beat?' beat':''));
-  gL.textContent='vs week '+prev.week+' · '+before+' est. 1RM'+(now?' → '+now:'');
+  gL.textContent='vs '+wkShort(prev)+(prev.e&&prev.e.d?' · '+fmtShort(prev.e.d):'')+' · '+before+' est. 1RM'+(now?' → '+now:'');
   if(beat&&!wasBeat){
     g.classList.add('flash'); setTimeout(()=>g.classList.remove('flash'),520);
     const t=$('liftTitle'); if(t){ t.classList.remove('beat'); void t.offsetWidth; t.classList.add('beat'); t.classList.toggle('pbgold',pb); }
@@ -2249,9 +2324,9 @@ function paintGauge(ex,prev,e){
   const diff=now-before;
   if(!now){ dN.textContent='—'; dN.className='flat'; dL.textContent='log a set'; }
   else if(pb){ dN.textContent='+'+diff; dN.className='pb'; dL.textContent='best yet'; }
-  else if(diff>0){ dN.textContent='+'+diff; dN.className=''; dL.textContent='over week '+prev.week; }
-  else if(diff===0){ dN.textContent='='; dN.className='flat'; dL.textContent='matched week '+prev.week; }
-  else { dN.textContent=String(diff); dN.className='flat'; dL.textContent='under week '+prev.week; }
+  else if(diff>0){ dN.textContent='+'+diff; dN.className=''; dL.textContent='over '+wkShort(prev); }
+  else if(diff===0){ dN.textContent='='; dN.className='flat'; dL.textContent='matched '+wkShort(prev); }
+  else { dN.textContent=String(diff); dN.className='flat'; dL.textContent='under '+wkShort(prev); }
 }
 function histHTML(ex){
   const rows=[];
@@ -2305,8 +2380,82 @@ function burstAt(x,y){
    Two reads of the same data. The heatmap is the glance: twelve squares
    per lift, up / held / down / best yet. The numbers grid underneath is
    the detail, and it opens on the current week instead of week one.  */
+/* Weeks: the cycle matrix (current or a finished cycle, read only) or the
+   calendar of every session across plans and cycles. */
 function renderWeeks(){
-  const d=dayObj();
+  if(S.wkView==='cal'){ renderCalendar(); return; }
+  const viewing=(S.wkCyc&&S.wkCyc<cycleNo()&&archOf()[S.wkCyc])?S.wkCyc:null;
+  VIEW_CYC=viewing;
+  try{ renderWeeksInner(viewing); } finally { VIEW_CYC=null; }
+}
+function viewSwitch(on){
+  return '<div class="vseg" role="tablist" aria-label="Weeks view">'+
+    '<button role="tab" data-wv="cycle" aria-selected="'+(on==='cycle')+'">Weeks</button>'+
+    '<button role="tab" data-wv="cal" aria-selected="'+(on==='cal')+'">Calendar</button></div>';
+}
+function wireViewSwitch(){
+  $('main').querySelectorAll('[data-wv]').forEach(b=>{ b.onclick=()=>{ if(S.wkView===b.dataset.wv) return; S.wkView=b.dataset.wv; buzz(10); save(); renderWeeks(); }; });
+}
+/* every logged day, across plans and cycles: one session per plan, cycle,
+   week and day, dated by its earliest logged lift */
+function allSessions(){
+  const out=[];
+  Object.keys(S.logs||{}).forEach(pid=>{
+    const list=[[cycleNo(pid),S.logs[pid]]].concat(Object.keys(archOf(pid)).map(c=>[+c,(archOf(pid)[c]||{}).logs]));
+    list.forEach(([c,L])=>Object.keys(L||{}).forEach(w=>Object.keys(L[w]||{}).forEach(dId=>{
+      let date=null; const lifts=[];
+      Object.keys(L[w][dId]||{}).forEach(x=>{ const e=L[w][dId][x]; if(!hasData(e)) return; if(e.d&&(!date||e.d<date)) date=e.d; lifts.push({x:x,e:e}); });
+      if(lifts.length&&date) out.push({date:date,pid:pid,cyc:c,week:+w,dayId:dId,lifts:lifts});
+    })));
+  });
+  return out.sort((a,b)=>a.date<b.date?-1:a.date>b.date?1:0);
+}
+function sessionCard(x){
+  const P=S.programs[x.pid], d=P&&P.days.find(y=>y.id===x.dayId);
+  const exName=id=>{ for(const dd of (P?P.days:[])){ const f=dd.exercises.find(y=>y.id===id); if(f) return f.name; } return id; };
+  const plan=(PRESETS[x.pid]&&PRESETS[x.pid].name)||(P&&P.name)||'';
+  const rows=x.lifts.map(l=>{ const b=bestSet(l.e); return '<div class="cal-l"><span>'+esc(exName(l.x))+'</span><b>'+(b?b.w+' × '+b.r:'')+'</b><i>'+doneSets(l.e).length+' sets</i></div>'; }).join('');
+  const open=x.pid===S.pid&&x.cyc===cycleNo();
+  return '<div class="cal-s"><div class="cal-sh"><b>'+esc(d?d.tab:x.dayId)+'</b><span>'+esc(plan)+' · '+(x.cyc>1?'cycle '+x.cyc+' · ':'')+'week '+x.week+'</span></div>'+rows+
+    (open?'<button class="chip cal-go" data-go="'+x.week+'|'+esc(x.dayId)+'">Open this day</button>':'')+'</div>';
+}
+function renderCalendar(){
+  const ss=allSessions(), by={};
+  ss.forEach(x=>{ (by[x.date]=by[x.date]||[]).push(x); });
+  const today=localDate(Date.now()), ym=S.calM||today.slice(0,7);
+  const Y=+ym.slice(0,4), M=+ym.slice(5,7);
+  const startDow=new Date(Y,M-1,1).getDay(), daysIn=new Date(Y,M,0).getDate();
+  const t=parseDay(today), ws=new Date(t); ws.setDate(t.getDate()-t.getDay());
+  const wsS=localDate(ws.getTime()), e8=new Date(ws); e8.setDate(ws.getDate()-49);
+  const e8S=localDate(e8.getTime());
+  const thisWeek=ss.filter(x=>x.date>=wsS&&x.date<=today).length;
+  const avg=ss.filter(x=>x.date>=e8S&&x.date<=today).length/8;
+  const last=ss.length?ss[ss.length-1].date:null;
+  const month=new Date(Y,M-1,1).toLocaleDateString('en-US',{month:'long',year:'numeric'});
+  let cells=['S','M','T','W','T','F','S'].map(k=>'<div class="cal-h" aria-hidden="true">'+k+'</div>').join('');
+  for(let i=0;i<startDow;i++) cells+='<div class="cal-c cal-gap" aria-hidden="true"></div>';
+  for(let dd=1;dd<=daysIn;dd++){
+    const ds=Y+'-'+String(M).padStart(2,'0')+'-'+String(dd).padStart(2,'0'), n=(by[ds]||[]).length;
+    cells+='<button class="cal-c'+(n?' on':'')+(ds===today?' today':'')+(ds===S.calD?' sel':'')+'" data-d="'+ds+'" aria-label="'+esc(fmtLong(ds))+(n?', '+n+' session'+(n>1?'s':''):', no session')+'">'+dd+(n>1?'<i>'+n+'</i>':'')+'</button>';
+  }
+  const sel=S.calD&&by[S.calD]?S.calD:null;
+  $('main').innerHTML='<div class="view">'+viewSwitch('cal')+
+    '<div class="count">CALENDAR<span class="sep">/</span>EVERY SESSION</div>'+
+    '<div class="cal-stats"><div><b>'+thisWeek+'</b><span>This week</span></div>'+
+      '<div><b>'+avg.toFixed(1)+'</b><span>A week, last 8</span></div>'+
+      '<div><b>'+(last?esc(fmtShort(last)):'—')+'</b><span>Last session</span></div></div>'+
+    '<div class="cal-nav"><button data-m="-1" aria-label="Previous month">‹</button><span>'+esc(month)+'</span><button data-m="1" aria-label="Next month">›</button></div>'+
+    '<div class="cal-grid">'+cells+'</div>'+
+    '<div class="cal-day">'+(sel?'<div class="sub-h"><b>'+esc(fmtLong(sel))+'</b></div>'+by[sel].map(sessionCard).join('')
+      :'<p class="cal-empty">'+(ss.length?'Tap a day to see what you did.':'Log a set and the day shows up here.')+'</p>')+'</div></div>';
+  wireViewSwitch();
+  $('main').querySelectorAll('[data-m]').forEach(b=>{ b.onclick=()=>{ const d=new Date(Y,M-1+(+b.dataset.m),1); S.calM=d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0'); buzz(8); save(); renderCalendar(); }; });
+  $('main').querySelectorAll('.cal-c[data-d]').forEach(b=>{ b.onclick=()=>{ S.calD=b.dataset.d===S.calD?null:b.dataset.d; buzz(8); save(); renderCalendar(); }; });
+  $('main').querySelectorAll('[data-go]').forEach(b=>{ b.onclick=()=>{ const g=b.dataset.go.split('|'); S.week=+g[0]; S.day=g[1]; S.idx=0; S.tab='train'; buzz(10); save(); renderAll(); liftTop(); }; });
+}
+
+function renderWeeksInner(viewing){
+  const d=dayObj(), cur=cycleNo(), past=Object.keys(archOf()).map(Number).sort((a,b)=>b-a);
   const heat=d.exercises.map((ex,i)=>{
     /* gold marks the week holding the block's best; lime and orange read
        against the previous logged week */
@@ -2320,7 +2469,7 @@ function renderWeeks(){
         st = w===bestW&&prevEst!==null?'pb' : prevEst===null?'on' : b.est>prevEst?'up' : b.est<prevEst?'dn':'on';
         prevEst=b.est;
       }
-      sq.push('<button data-s="'+st+'" class="'+(w===S.week?'now':'')+(isDeload(w)?' dl':'')+
+      sq.push('<button data-s="'+st+'" class="'+((!viewing&&w===S.week)?'now':'')+(isDeload(w)?' dl':'')+
         '" data-w="'+w+'" data-i="'+i+'" style="animation-delay:'+(i*30+w*18)+'ms" aria-label="'+esc(ex.name)+' week '+w+
         (b?', '+b.w+' for '+b.r:', nothing logged')+'"></button>');
     }
@@ -2330,12 +2479,12 @@ function renderWeeks(){
 
   let grid='<div class="gridwrap" id="gridwrap"><div class="wkgrid">';
   grid+='<div class="wkcell wkname wkhead"></div>';
-  for(let w=1;w<=WEEKS;w++) grid+='<div class="wkcell wkhead '+(w===S.week?'now':'')+'">WK'+w+'</div>';
+  for(let w=1;w<=WEEKS;w++) grid+='<div class="wkcell wkhead '+((!viewing&&w===S.week)?'now':'')+'">WK'+w+'</div>';
   d.exercises.forEach((ex,i)=>{
     grid+='<div class="wkcell wkname">'+(ex.main?'<b>★</b>':'')+esc(ex.name)+'</div>';
     for(let w=1;w<=WEEKS;w++){
       const e=entry(w,d.id,ex.id,false), b=bestSet(e), n=doneSets(e).length, pb=b&&isPB(d.id,ex.id,w);
-      grid+='<button class="wkcell wkval'+(b?' on':'')+(w===S.week?' now':'')+(pb?' pb':'')+
+      grid+='<button class="wkcell wkval'+(b?' on':'')+((!viewing&&w===S.week)?' now':'')+(pb?' pb':'')+
         '" data-w="'+w+'" data-i="'+i+'" aria-label="'+esc(ex.name)+' week '+w+'">'+
         (b? b.w+'<i>×'+b.r+' · '+n+'s</i>' : '·')+'</button>';
     }
@@ -2343,23 +2492,26 @@ function renderWeeks(){
   grid+='<div class="wkcell wkname wkfoot">Logged</div>';
   for(let w=1;w<=WEEKS;w++){
     const n=dayLogged(w,d.id);
-    grid+='<div class="wkcell wkfoot '+(w===S.week?'now':'')+'" style="color:'+
+    grid+='<div class="wkcell wkfoot '+((!viewing&&w===S.week)?'now':'')+'" style="color:'+
       (n?'var(--lime)':'var(--faint)')+'">'+n+'/'+d.exercises.length+'</div>';
   }
   grid+='</div></div>';
 
-  $('main').innerHTML='<div class="view"><div class="count">ALL WEEKS<span class="sep">/</span>'+esc(d.tab).toUpperCase()+'</div>'+
+  const cyc=past.length?'<div class="cycchips">'+[cur].concat(past).map(c=>'<button class="chip'+((viewing||cur)===c?' on':'')+'" data-cyc="'+c+'">Cycle '+c+(c===cur?' · now':'')+'</button>').join('')+'</div>':'';
+  $('main').innerHTML='<div class="view">'+viewSwitch('cycle')+cyc+'<div class="count">'+(viewing?'CYCLE '+viewing+' · READ ONLY':'ALL WEEKS')+'<span class="sep">/</span>'+esc(d.tab).toUpperCase()+'</div>'+
     '<h1 id="liftTitle" class="display">'+esc(d.display)+'</h1>'+
-    '<div class="heat"><div class="heat-h"><b>Block at a glance</b><span class="lbl">Tap a square</span></div>'+heat+
+    '<div class="heat"><div class="heat-h"><b>Cycle at a glance</b><span class="lbl">Tap a square</span></div>'+heat+
       '<div class="hkey"><span><i style="background:var(--lime)"></i>Up</span><span><i style="background:var(--dim)"></i>Held</span>'+
-      '<span><i style="background:var(--orange)"></i>Down</span><span><i style="background:var(--gold)"></i>Block best</span></div></div>'+
+      '<span><i style="background:var(--orange)"></i>Down</span><span><i style="background:var(--gold)"></i>Cycle best</span></div></div>'+
     '<div class="sub-h"><b>The numbers</b><span class="lbl">Best set · sets logged</span></div>'+
     grid+'<div class="gridnote">Tap any cell to open that lift in that week. Gold is a best yet.</div></div>';
   fitAll(); watchTitle();
   $('main').querySelectorAll('.wkval,.hsq button').forEach(b=>{
-    b.onclick=()=>{ S.week=+b.dataset.w; S.idx=+b.dataset.i; S.tab='train'; buzz(10);
-      save(); renderAll(); scrollTop(); };
+    b.onclick=viewing?()=>toast('Cycle '+viewing+' is finished, so it is read only')
+      :()=>{ S.week=+b.dataset.w; S.idx=+b.dataset.i; S.tab='train'; buzz(10); save(); renderAll(); scrollTop(); };
   });
+  $('main').querySelectorAll('[data-cyc]').forEach(b=>{ b.onclick=()=>{ const c=+b.dataset.cyc; S.wkCyc=c===cycleNo()?null:c; buzz(10); save(); renderWeeks(); scrollTop(); }; });
+  wireViewSwitch();
   const gw=$('gridwrap'); if(gw){ const cell=window.innerWidth>=412?66:64; gw.scrollLeft=Math.max(0,(S.week-2)*cell); }
 }
 
@@ -2523,6 +2675,7 @@ function editHTML(){
         '<button class="chip'+(ex.assist?' on':'')+'" data-ed="assist" data-id="'+ex.id+'" aria-label="Assisted machine: less weight is progress">Assisted</button>'+
         '<button class="chip" data-ed="up" data-id="'+ex.id+'"'+(i===0?' disabled':'')+'>Up</button>'+
         '<button class="chip" data-ed="down" data-id="'+ex.id+'"'+(i===d.exercises.length-1?' disabled':'')+'>Down</button>'+
+        '<button class="chip" data-ed="move" data-id="'+ex.id+'"'+(days().length<2?' disabled':'')+'>Move</button>'+
         '<button class="chip warn" data-ed="del" data-id="'+ex.id+'">Delete</button>'+
       '</div></div>').join('');
   const stale = prog().stale
@@ -2574,6 +2727,7 @@ function dataHTML(){
       '<button data-b="0" aria-pressed="'+(S.beep===0)+'">Off</button></div></div>'+
     '<div class="lbl" style="margin:26px 0 4px">Your data</div>'+
     '<button class="act" id="actSummary">Show this day\'s summary</button>'+
+    '<button class="act" id="actCycle">Start a new cycle</button>'+
     '<button class="act" id="actExport">Export a backup file</button>'+
     '<button class="act" id="actImport">Restore from a backup</button>'+
     (STAGE?'<button class="act" id="actDemo">Reset demo data</button>':'')+
@@ -2698,6 +2852,15 @@ function wireProgram(){
         return;
       }
       const idx=d.exercises.map(x=>x.id).indexOf(b.dataset.id); if(idx<0) return;
+      if(act==='move'){
+        const xid=d.exercises[idx].id, others=days().filter(x=>x.id!==d.id);
+        choose({title:'Move '+d.exercises[idx].name, body:'Pick the day it moves to. Its logged numbers move with it.',
+          options:others.map(x=>({label:x.tab,value:x.id}))}).then(to=>{
+          if(!to) return;
+          if(moveLift(d.id,xid,to)){ buzz(10); renderProgram(); toast('Moved to '+getDay(to).tab); }
+        });
+        return;
+      }
       if(act==='main') d.exercises[idx].main=!d.exercises[idx].main;
       if(act==='assist'){
         const x=d.exercises[idx]; x.assist=!x.assist;
@@ -2733,6 +2896,7 @@ function wireProgram(){
       ask({title:'Sign out?', body:'Your log stays in your account.', yes:'Sign out'}).then(ok=>{ if(ok) signOut(); });
     };
     paintSync();
+    if($('actCycle')) $('actCycle').onclick=()=>askNextCycle();
     $('actSummary').onclick=()=>{ S.tab='train'; renderAll(); showSummary(); };
     $('actExport').onclick=()=>{
       const blob=new Blob([JSON.stringify(S,null,2)],{type:'application/json'});
@@ -2823,7 +2987,7 @@ function showSummary(){
   const s=daySummary(), d=dayObj();
   if(!s.lifts){ toast('Nothing logged yet'); return; }
   const nd=nextDay();
-  const nextBtn = !nd ? '<span class="k">Block</span><span class="v">Complete</span>'
+  const nextBtn = !nd ? '<span class="k">Cycle '+cycleNo()+' done</span><span class="v">Next cycle</span>'
     : nd.week!==S.week ? '<span class="k">Week '+pad2(nd.week)+'</span><span class="v">'+esc(nd.day.tab)+'</span>'
     : '<span class="k">Next up</span><span class="v">'+esc(nd.day.tab)+'</span>';
   const anyPrev=d.exercises.some(ex=>!!prevEntry(S.day,ex.id,S.week));
@@ -2869,7 +3033,7 @@ function showSummary(){
       '<div class="p-sig">Proof beats promises.</div>'+
     '</div><div class="tear"></div></div>'+
     '<div class="sumfoot"><button id="sumCopy">Copy</button><button id="sumShare">Share</button>'+
-    '<button class="primary" id="sumDone" aria-label="'+(nd?'Go to '+esc(nd.day.tab)+', week '+nd.week:'Close')+'">'+nextBtn+'</button></div>';
+    '<button class="primary" id="sumDone" aria-label="'+(nd?'Go to '+esc(nd.day.tab)+', week '+nd.week:'Start the next cycle')+'">'+nextBtn+'</button></div>';
 
   const el=$('sum'); el.classList.add('on'); el.scrollTop=0;
   document.body.style.overflow='hidden';
@@ -2884,7 +3048,7 @@ function showSummary(){
 
   $('sumDone').onclick=()=>{
     el.classList.remove('on'); document.body.style.overflow='';
-    if(!nd){ renderHeader(); return; }
+    if(!nd){ askNextCycle().then(ok=>{ if(!ok) renderHeader(); }); return; }
     stopTimer();
     S.week=nd.week; S.day=nd.day.id; S.idx=0; buzz(12); save();
     renderAll(); scrollTop();
@@ -3249,6 +3413,13 @@ function normalise(){
   if(S.log && !S.logs[DEFAULT_PID]){ S.logs[DEFAULT_PID]=S.log; delete S.log; }
   if(S.program){ S.programs[DEFAULT_PID]=S.program; delete S.program; }
 
+  /* every logged lift has a date: new ones get it when their first set is
+     logged, older ones take the day they were last saved */
+  const stamp=L=>Object.keys(L||{}).forEach(w=>Object.keys(L[w]||{}).forEach(d=>Object.keys(L[w][d]||{}).forEach(x=>{
+    const e=L[w][d][x]; if(e&&!e.d&&e.t&&hasData(e)) e.d=localDate(e.t);
+  })));
+  Object.keys(S.logs||{}).forEach(pid=>stamp(S.logs[pid]));
+  Object.keys(S.arch||{}).forEach(pid=>Object.keys(S.arch[pid]||{}).forEach(c=>stamp((S.arch[pid][c]||{}).logs)));
   /* rebuild any plan whose stored copy predates the current version */
   Object.keys(PRESETS).forEach(id=>{
     /* a personal plan only lives in the state of someone who switched to it */
@@ -3320,22 +3491,36 @@ function initSupa(){
 }
 
 /* ---- merge ---- */
+function mergePlanLogs(mine,theirs){
+  const out=clone(mine||{});
+  Object.keys(theirs||{}).forEach(w=>{
+    out[w]=out[w]||{};
+    Object.keys(theirs[w]||{}).forEach(d=>{
+      out[w][d]=out[w][d]||{};
+      Object.keys(theirs[w][d]||{}).forEach(x=>{
+        const a=out[w][d][x], b=theirs[w][d][x];
+        if(!a){ out[w][d][x]=b; return; }
+        const at=a.t||0, bt=b.t||0;
+        if(bt>at) out[w][d][x]=b;
+        else if(bt===at && doneSets(b).length>doneSets(a).length) out[w][d][x]=b;
+      });
+    });
+  });
+  return out;
+}
 function mergeLogs(mine, theirs){
+  const out=clone(mine||{});
+  Object.keys(theirs||{}).forEach(pid=>{ out[pid]=mergePlanLogs(out[pid],theirs[pid]); });
+  return out;
+}
+/* finished cycles: union by plan and cycle number, entries merged as above */
+function mergeArch(mine,theirs){
   const out=clone(mine||{});
   Object.keys(theirs||{}).forEach(pid=>{
     out[pid]=out[pid]||{};
-    Object.keys(theirs[pid]||{}).forEach(w=>{
-      out[pid][w]=out[pid][w]||{};
-      Object.keys(theirs[pid][w]||{}).forEach(d=>{
-        out[pid][w][d]=out[pid][w][d]||{};
-        Object.keys(theirs[pid][w][d]||{}).forEach(x=>{
-          const a=out[pid][w][d][x], b=theirs[pid][w][d][x];
-          if(!a){ out[pid][w][d][x]=b; return; }
-          const at=a.t||0, bt=b.t||0;
-          if(bt>at) out[pid][w][d][x]=b;
-          else if(bt===at && doneSets(b).length>doneSets(a).length) out[pid][w][d][x]=b;
-        });
-      });
+    Object.keys(theirs[pid]||{}).forEach(c=>{
+      const a=out[pid][c], b=theirs[pid][c];
+      out[pid][c]={logs:mergePlanLogs(a&&a.logs,b&&b.logs), end:Math.max((a&&a.end)||0,(b&&b.end)||0)};
     });
   });
   return out;
@@ -3343,7 +3528,25 @@ function mergeLogs(mine, theirs){
 function mergeState(remote){
   if(!remote||typeof remote!=='object') return false;
   const localT=S.t||0, remoteT=remote.t||0;
-  S.logs = mergeLogs(S.logs, remote.logs);
+  /* Logs belong to a cycle. Same cycle on both devices: merge entry by
+     entry. A device still on an older cycle: its logs fold into that
+     finished cycle, never into the current one. A device ahead: this
+     device's logs are filed as the finished cycle and the new one is taken. */
+  S.arch=mergeArch(S.arch, remote.arch);
+  S.cyc=S.cyc||{}; S.logs=S.logs||{};
+  const rlogs=remote.logs||{}, rcyc=remote.cyc||{};
+  new Set(Object.keys(S.logs).concat(Object.keys(rlogs))).forEach(pid=>{
+    const ln=S.cyc[pid]||1, rn=rcyc[pid]||1;
+    if(rn===ln){ S.logs[pid]=mergePlanLogs(S.logs[pid], rlogs[pid]); return; }
+    const A=(S.arch[pid]=S.arch[pid]||{});
+    if(rn<ln){
+      A[rn]={logs:mergePlanLogs(A[rn]&&A[rn].logs, rlogs[pid]), end:(A[rn]&&A[rn].end)||Date.now()};
+    } else {
+      A[ln]={logs:mergePlanLogs(A[ln]&&A[ln].logs, S.logs[pid]), end:(A[ln]&&A[ln].end)||Date.now()};
+      S.logs[pid]=clone(rlogs[pid]||{}); S.cyc[pid]=rn;
+      if(pid===S.pid&&remote.week) S.week=remote.week;
+    }
+  });
   if(remoteT>localT){
     /* the other device is newer, so its plan edits and settings win */
     if(remote.programs) S.programs=remote.programs;
@@ -3517,6 +3720,43 @@ function needsChooser(){
   return true;
 }
 
+/* ---- NEXT CYCLE ----
+   The finished cycle is filed under S.arch and the plan starts again at
+   week 1. prevEntry reaches back into it, so week 1 has a call for every
+   lift instead of a baseline. */
+/* Moves a lift to another day of the plan, and its logged weeks in this
+   cycle with it. Older cycles find it by the lift, whatever the day. */
+function moveLift(fromId,exId,toId){
+  const from=getDay(fromId), to=getDay(toId); if(!from||!to) return false;
+  if(to.exercises.some(x=>x.id===exId)){ toast('That day already has this lift'); return false; }
+  const i=from.exercises.findIndex(x=>x.id===exId); if(i<0) return false;
+  to.exercises.push(from.exercises.splice(i,1)[0]);
+  const L=S.logs[S.pid]||{};
+  Object.keys(L).forEach(w=>{
+    const W=L[w]; if(!W||!W[fromId]||!W[fromId][exId]) return;
+    W[toId]=W[toId]||{}; if(!W[toId][exId]) W[toId][exId]=W[fromId][exId];
+    delete W[fromId][exId];
+  });
+  if(S.day===fromId&&S.idx>=from.exercises.length) S.idx=Math.max(0,from.exercises.length-1);
+  prog().edited=true; save(); return true;
+}
+function startNextCycle(){
+  const pid=S.pid, n=cycleNo();
+  S.arch=S.arch||{}; S.arch[pid]=S.arch[pid]||{};
+  S.arch[pid][n]={logs:S.logs[pid]||{}, end:Date.now()};
+  S.logs[pid]={}; S.cyc=S.cyc||{}; S.cyc[pid]=n+1;
+  S.week=1; S.day=days()[0].id; S.idx=0; S.wkCyc=null;
+  if(S.pos) delete S.pos[pid];
+  save();
+}
+function askNextCycle(){
+  const n=cycleNo();
+  return ask({title:'Start cycle '+(n+1)+'?', body:'Cycle '+n+' is saved and stays in Weeks. Its numbers become your starting point, so week 1 has a call for every lift.', yes:'Start cycle '+(n+1)}).then(ok=>{
+    if(!ok) return false;
+    stopTimer(); startNextCycle(); renderAll(); scrollTop(); toast('Cycle '+cycleNo()+' · week 01'); return true;
+  });
+}
+
 /* ---- IN-APP CONFIRM ----
    ask({title, body, yes, no, danger}) resolves true or false. */
 let dlgDone=null;
@@ -3566,7 +3806,7 @@ function seedDemo(){
         if(isWarm(st)){ st.w=loadable(Math.max(45,wt*0.5)); st.r=10; return; }
         st.w=wt; st.r=Math.max(rng.low,Math.min(rng.high,rng.low+x.w-1-(i===e.sets.length-1?1:0)));
       });
-      e.rpe=8; e.t=when;
+      e.rpe=8; e.t=when; e.d=localDate(when);
     });
   });
   S.week=3; S.day=ds[2].id; S.idx=0;
@@ -3611,6 +3851,30 @@ function setupSW(){
     });
     document.addEventListener('visibilitychange',()=>{ if(document.visibilityState==='visible') reg.update().catch(()=>{}); });
   }).catch(()=>{});
+}
+
+/* choose({title, body, options:[{label,value}]}) resolves the value, or
+   null on cancel. Same sheet as ask(). */
+function choose(o){
+  return new Promise(res=>{
+    if(dlgDone) dlgDone(false);
+    const el=$('dlg'), act=el.querySelector('.dlg-act'), keep=act.innerHTML;
+    $('dlgT').textContent=o.title||''; $('dlgB').textContent=o.body||'';
+    act.classList.add('list');
+    act.innerHTML=o.options.map((x,i)=>'<button class="opt" data-i="'+i+'">'+esc(x.label)+'</button>').join('')+'<button class="opt-no">Cancel</button>';
+    const key=e=>{ if(e.key==='Escape') finish(null); };
+    function finish(v){
+      if(dlgDone!==finish) return;
+      dlgDone=null; el.classList.remove('on'); document.removeEventListener('keydown',key);
+      act.classList.remove('list'); act.innerHTML=keep; res(v===false?null:v);
+    }
+    dlgDone=finish;
+    act.querySelectorAll('.opt').forEach(b=>{ b.onclick=()=>{ buzz(10); finish(o.options[+b.dataset.i].value); }; });
+    act.querySelector('.opt-no').onclick=()=>finish(null);
+    el.onclick=e=>{ if(e.target===el) finish(null); };
+    document.addEventListener('keydown',key);
+    el.classList.add('on');
+  });
 }
 
 function hideGate(){ const g=$('gate'); if(g){ g.classList.remove('on'); g.innerHTML=''; } }
