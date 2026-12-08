@@ -1057,14 +1057,13 @@ const HEAVY_ROTATION = {
   ]
 };
 
-/* Yada's plan, ported from the Booty Buster tracker. Rep targets, tempo cues
-   and exercise order are hers. What I added: permanent ids, muscle maps so the
-   Board works, and rest times (her guide called for 90-120s on compounds and
-   45-60s on isolation). */
+/* Ported from the Booty Buster tracker. Rep targets, tempo cues and exercise
+   order come from that tracker. What I added: permanent ids, muscle maps so the
+   Board works, and rest times (its guide called for 90-120s on compounds and
+   45-60s on isolation). No name on the card: it is an original, not anyone's. */
 const BOOTY_BUSTER = {
   id:'booty-buster',
   name:'Booty Buster',
-  owner:'Yada',
   tag:'4 days / glute growth and tone',
   version: PROGRAM_VERSION,
   days:[
@@ -3680,7 +3679,7 @@ function planCard(id,nextId){
     Object.keys(L[w][d]||{}).forEach(x=>{ sets+=doneSets(L[w][d][x]).length; })));
   return '<div class="plan'+(on?' on':'')+'">'+
     '<div class="plan-top">'+
-      '<div><div class="plan-own">'+esc(mine?'Your plan':planBy(meta))+'</div>'+
+      '<div>'+((mine||planBy(meta))?'<div class="plan-own">'+esc(mine?'Your plan':planBy(meta))+'</div>':'')+
         '<div class="plan-name">'+esc(meta.name)+'</div></div>'+
       (on?'<span class="plan-live">In use</span>':id===nextId?'<span class="plan-next">Up next</span>':'')+
     '</div>'+
@@ -5045,7 +5044,7 @@ function showChooser(){
       var card=function(id){
         var pr=PRESETS[id];
         return '<button class="pick" data-pick="'+id+'">'+
-          '<div class="plan-own">'+esc(planBy(pr))+'</div>'+
+          (planBy(pr)?'<div class="plan-own">'+esc(planBy(pr))+'</div>':'')+
           '<div class="plan-name">'+esc(pr.name)+'</div>'+
           '<div class="plan-tag">'+esc(pr.tag)+'</div>'+
           '<div class="plan-meta">'+pr.days.length+' days · '+
