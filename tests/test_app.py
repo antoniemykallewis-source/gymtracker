@@ -203,7 +203,7 @@ def main():
         check(J("LIB.length")>=90, 'the library knows 90+ lifts')
         check(J("S.programs['heavy-rotation'].days[0].exercises[0].lib")=='bench-bb', 'plan lifts link to the library by name')
         check(J("libMatch('Pull Ups')==='pullup' && libMatch('Pec Deck Fly')==='fly-pec-deck' && libMatch('Shoulder Press')===null && libMatch('Barbell or DB Bench Press')===null"), 'clear names link, unclear names stay unlinked instead of guessing')
-        check(J("Object.values(PRESETS).reduce((n,P)=>n+P.days.reduce((m,d)=>m+d.exercises.filter(x=>!x.lib).length,0),0)")<=2, 'all but two built-in lifts are linked')
+        check(J("Object.values(PRESETS).filter(P=>!P.by).reduce((n,P)=>n+P.days.reduce((m,d)=>m+d.exercises.filter(x=>!x.lib).length,0),0)")<=2, 'all but two built-in lifts are linked')
         # one plan's pulldowns carry into another plan
         J("""(()=>{ switchPlan('heavy-rotation'); const d=days().find(x=>x.exercises.some(e=>e.id==='latPulldown'));
             const L=S.logs['heavy-rotation']; L['2']=L['2']||{}; L['2'][d.id]=L['2'][d.id]||{};
@@ -433,6 +433,74 @@ def main():
         check(not errors, 'no JS errors (plans, chaining, first run): %s' % errors[:3])
         ctx.close()
 
+        # ---------- programs from the pros ----------
+        ctx, pg, errors, _ = new_page(b)
+        pg.goto(url); pg.wait_for_timeout(700)
+        J = pg.evaluate
+        pros = J("Object.keys(PRESETS).filter(id=>PRESETS[id].by)")
+        check(pros == ['cbum-ppl','nippard-ppl','sulek-rotation','ethier-ppl','cela-split','oceane-athlete','arnold-split','gzclp'], 'the eight programs are in: %s' % pros)
+        bad = J("""(()=>{ const out=[], MK=new Set(MUSCLES.map(m=>m[0]));
+          Object.values(PRESETS).filter(P=>P.by).forEach(P=>{ const ids=new Set(), dids=new Set();
+            P.days.forEach(d=>{ if(dids.has(d.id)) out.push(P.id+' day '+d.id); dids.add(d.id);
+              d.exercises.forEach(x=>{
+                if(ids.has(x.id)) out.push(P.id+' dup '+x.id); ids.add(x.id);
+                if(!x.name||!(x.sets>0)||!repRange(x.reps)||!/\\d/.test(x.rest)) out.push(P.id+' '+x.id+' fields');
+                if(x.lib!==null&&!LIBX[x.lib]) out.push(P.id+' '+x.id+' lib '+x.lib);
+                Object.keys(x.m||{}).forEach(k=>{ if(!MK.has(k)) out.push(P.id+' '+x.id+' muscle '+k); });
+                if(x.amrap&&x.amrap!=='last'&&x.amrap!=='all') out.push(P.id+' '+x.id+' amrap');
+              }); }); }); return out; })()""")
+        check(not bad, 'every program lift has a name, sets, readable reps, rest, real muscles and a real library link or none: %s' % bad[:4])
+        check(J("Object.values(PRESETS).filter(P=>P.by).every(P=>/Not (his|her) official program/.test(P.guide) && /href=\"https:/.test(P.guide))"), 'every program guide credits its sources and says it is not the official program')
+        check(J("Object.values(PRESETS).filter(P=>P.by).every(P=>!S.programs[P.id] && !S.logs[P.id])"), 'programs stay out of your saved data until you start one')
+        # the plan list
+        J("S.tab='program'; S.progTab='plan'; save(); renderAll();"); pg.wait_for_timeout(300)
+        secs = J("[...document.querySelectorAll('.plan-sec')].map(x=>x.textContent)")
+        check(secs == ['Your plans','Originals','From the pros'], 'Plan splits your plans from the rest: %s' % secs)
+        card = J("document.querySelector('[data-plan=\"gzclp\"]').closest('.plan').textContent")
+        check(J("document.querySelector('[data-plan=\"gzclp\"]').textContent")=='Start this' and 'Based on Cody Lefever' in card, 'a program you have not used says Start this and who it is based on')
+        J("document.querySelector('[data-pact=peek][data-id=\"gzclp\"]').click()"); pg.wait_for_timeout(200)
+        pk = J("[...document.querySelector('[data-pact=peek][data-id=\"gzclp\"]').closest('.plan').querySelectorAll('.pd-l')].map(x=>x.textContent)")
+        check(len(pk)==12 and pk[0]=='Barbell Back Squat5×3+' and J("S.pid")=='heavy-rotation', 'Preview lists every day and lift without switching: %s' % pk[:2])
+        J("document.querySelector('[data-pact=peek][data-id=\"gzclp\"]').click()"); pg.wait_for_timeout(150)
+        check(J("!document.querySelector('[data-pact=peek][data-id=\"gzclp\"]').closest('.plan').querySelector('.plan-days')"), 'Hide closes it')
+        J("document.querySelector('[data-plan=\"gzclp\"]').click()"); pg.wait_for_timeout(400)
+        check(J("S.pid==='gzclp' && !!S.programs.gzclp && S.week===1 && S.day==='a1'"), 'Start this switches to the program at week 1')
+        check(J("document.querySelector('.plan.on .plan-name').textContent")=='GZCLP' and J("document.querySelectorAll('.plan-sec')[0].nextElementSibling.classList.contains('on')"), 'and it moves up to your plans')
+        # AMRAP sets
+        J("S.tab='train'; S.week=1; S.day='a1'; S.idx=0; save(); renderAll();"); pg.wait_for_timeout(400)
+        ks = J("workSets(CUR.e).map(s=>s.k||'')")
+        check(ks == ['','','','','f'], 'tier 1 arrives as 5 sets with the last one tagged F: %s' % ks)
+        check('5×3+' in J("document.querySelector('.count').textContent"), 'the count line reads 5×3+')
+        J("S.week=4; S.idx=0; save(); renderAll();"); pg.wait_for_timeout(300)
+        check(J("workSets(CUR.e).length===3 && workSets(CUR.e).every(s=>!s.k)"), 'a deload week cuts the sets and tags none to failure')
+        check(J("increment(185,exIn('gzclp','squatT1'))")==10 and J("increment(95,exIn('gzclp','ohpT1'))")==5, 'GZCLP jumps: 10 lb on squat even under 225, 5 on the press')
+        J("S.unit='kg';")
+        check(abs(J("increment(185,exIn('gzclp','squatT1'))/LB")-5)<1e-6, 'and 5 kg in kg')
+        J("S.unit='lb'; S.week=1; save();")
+        # pyramids
+        check(J("JSON.stringify(repRange('10/6/4'))")=='{"low":4,"high":4,"pyr":true}' and J("repRange('10 /leg').low")==10, 'a 10/6/4 pyramid targets the heavy set; per-leg reps still read')
+        rd = J("""(()=>{ switchPlan('arnold-split'); const d=days()[0], ex=d.exercises.find(x=>x.id==='deadlift');
+            const L=S.logs['arnold-split']; L['1']={}; L['1'][d.id]={deadlift:{sets:[{w:225,r:10},{w:275,r:6},{w:315,r:4}],t:Date.now()-86400000,d:localDate(Date.now()-86400000)}};
+            const r=readout(d.id,ex,2); return {head:r.head, why:r.why, wt:r.action&&r.action.wt, reps:r.action&&r.action.reps}; })()""")
+        check(rd['head']=='Add weight.' and rd['wt']==325 and rd['reps']==4 and 'pyramid' in rd['why'], 'finishing the pyramid adds weight to the heavy set: %s' % rd)
+        # to failure
+        rd = J("""(()=>{ switchPlan('sulek-rotation'); const d=days()[0], ex=d.exercises[0];
+            const L=S.logs['sulek-rotation']; L['1']={}; L['1'][d.id]={}; L['1'][d.id][ex.id]={sets:[{w:70,r:10},{w:75,r:9},{w:75,r:8}],rpe:10,t:Date.now()-86400000,d:localDate(Date.now()-86400000)};
+            return readout(d.id,ex,2).head; })()""")
+        check(rd!='Same weight. Make it easier.', 'RPE 10 on a to-failure plan is on target, not too heavy: %s' % rd)
+        check(J("(()=>{ const d=days()[0], ex=Object.assign({},d.exercises[0],{rpe:8}); return readout(d.id,ex,2).head; })()")=='Same weight. Make it easier.', 'RPE 10 against a target of 8 still holds the weight')
+        ks = J("(()=>{ switchPlan('cbum-ppl'); S.tab='train'; S.week=1; S.day='pushA'; S.idx=days()[0].exercises.findIndex(x=>x.id==='dipA'); save(); renderAll(); return workSets(CUR.e).map(s=>s.k||''); })()")
+        check(ks == ['f','f','f'], 'every set of a to-failure lift arrives tagged F: %s' % ks)
+        check(J("(()=>{ const id=copyPlan('cbum-ppl','Mine'); return !S.programs[id].by && S.programs[id].custom; })()"), 'a copy of a program is yours, not credited to them')
+        # first run groups them the same way
+        J("showChooser()"); pg.wait_for_timeout(300)
+        g = J("[...document.querySelectorAll('#gate .plan-sec')].map(x=>x.textContent)")
+        check(g == ['Originals','From the pros'] and J("document.querySelectorAll('#gate [data-pick]').length")==J("Object.keys(PRESETS).filter(canSee).length"), 'first run lists every plan, grouped: %s' % g)
+        J("hideGate()")
+        check(J("libMatch('Rack Pull')==='rack-pull' && libMatch('Nordic Curl')==='nordic-curl' && libMatch('Shoulder Press')===null"), 'new library lifts link by name, unclear names still do not')
+        check(not errors, 'no JS errors (programs): %s' % errors[:3])
+        ctx.close()
+
         # ---------- lock-screen alerts, usage stats, crash reports ----------
         SPY = """(()=>{ window.__sent=[]; const of=window.fetch;
             window.fetch=(u,o)=>{ const s=String(u);
@@ -505,7 +573,7 @@ def main():
         J = pg.evaluate
         J("S.tab='program'; S.progTab='plan'; save(); renderAll();"); pg.wait_for_timeout(300)
         names = J("[...document.querySelectorAll('.plan:not(.plan-new) .plan-name')].map(x=>x.textContent)")
-        check(len(names) == 2, 'signed out: only the shared plans are listed')
+        check(len(names) == J("Object.keys(PRESETS).filter(id=>!PRESETS[id].onlyFor).length") and J("PRESETS['six-day-ppl'].name") not in names, 'signed out: only the shared plans are listed')
         check(not errors, 'no JS errors (plans): %s' % errors[:3])
         ctx.close()
         b.close()

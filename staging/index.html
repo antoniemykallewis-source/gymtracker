@@ -507,6 +507,16 @@ body.timing .pad-time{display:flex}
 .plan-meta{font-size:calc(13.5px*var(--ts));color:var(--faint);margin-top:6px}
 .plan-edit{font-family:'Martian Mono',monospace;font-size:calc(10px*var(--ts2));letter-spacing:.1em;text-transform:uppercase;color:var(--violet);margin-top:8px}
 .plan .chip{margin-top:15px}
+.plan-sec{font-family:'Martian Mono',monospace;font-size:calc(10px*var(--ts2));font-weight:600;letter-spacing:.1em;text-transform:uppercase;color:var(--lime);margin:28px 0 12px}
+.plan-sec-p{color:var(--faint);font-size:calc(13.5px*var(--ts));line-height:1.5;margin:-4px 0 14px}
+.plan-days{margin-top:14px;border-top:1px solid var(--rule)}
+.pd{padding:11px 0 9px;border-bottom:1px solid var(--rule)}
+.pd:last-child{border-bottom:0;padding-bottom:0}
+.pd-t{font-family:'Martian Mono',monospace;font-size:calc(10px*var(--ts2));letter-spacing:.08em;text-transform:uppercase;color:var(--paper);margin-bottom:6px}
+.pd-t span{color:var(--faint);text-transform:none;letter-spacing:.02em}
+.pd-l{display:flex;justify-content:space-between;align-items:baseline;gap:12px;font-size:calc(13.5px*var(--ts));line-height:1.45;color:var(--dim);padding:2px 0}
+.pd-l em{font-style:normal;font-family:'Martian Mono',monospace;font-size:calc(10.5px*var(--ts2));color:var(--faint);white-space:nowrap}
+.guide a{color:var(--paper);text-decoration:underline;text-underline-offset:3px}
 
 /* ---------------------------- weeks: heatmap ------------------------ */
 .heat{margin-top:20px;border:2px solid var(--rule-2);padding:14px 12px 12px}
@@ -1400,9 +1410,39 @@ const LIB=[
   ['leg-raise','Hanging Leg Raise','bw','bw','abs:1','No swing, curl the pelvis up.','hanging leg raises,leg raises'],
   ['crunch-cable','Cable Crunch','cb','','abs:1','Round the spine, elbows to the knees.','cable crunches'],
   ['ab-wheel','Ab Wheel Rollout','bw','bw','abs:1','Ribs down, roll out only as far as you can control.','ab rollout'],
-  ['carry-farmer','Farmer\'s Carry','db','time','back:.5,abs:.5','A heavy weight in each hand, walk tall for time. Log the weight in one hand.','farmers carry,farmers walk']
+  ['carry-farmer','Farmer\'s Carry','db','time','back:.5,abs:.5','A heavy weight in each hand, walk tall for time. Log the weight in one hand.','farmers carry,farmers walk'],
+  ['rack-pull','Rack Pull','bb','','back:1,glutes:.5,hams:.5','Bar just below the knees, brace hard, drive the hips through.','rack pulls,block pull'],
+  ['pulldown-reverse','Reverse-Grip Lat Pulldown','cb','','back:1,biceps:.5','Palms facing you, hands shoulder width, pull to the upper chest.','underhand pulldown,supinated pulldown,reverse grip pulldown'],
+  ['row-cable-single','Single-Arm Cable Row','cb','','back:1,biceps:.5','Reach long at the front, pull the elbow back to the hip.','one arm cable row'],
+  ['row-rear-delt','Rear Delt Row','mc','','delts:1,back:.5','Elbows flared wide, pull to the upper chest, pause.','chest supported rear delt row'],
+  ['pullover-db','Dumbbell Pullover','db','','back:.5,chest:.5','Lie across the bench, arms long, lower behind the head to a stretch.','db pullover'],
+  ['push-press','Push Press','bb','','delts:1,triceps:.5','A short dip at the knees, drive the bar up with the legs, lock out overhead.',''],
+  ['press-single-db','Single-Arm Dumbbell Press','db','','delts:1,triceps:.5','Kneel or stand tall and press straight up without leaning. Reps for one arm.','single arm shoulder press'],
+  ['raise-front-db','Dumbbell Front Raise','db','','delts:1','Raise to eye level in front of you, no swing.','front raise'],
+  ['fly-rear-db','Bent-Over Dumbbell Fly','db','','delts:1','Hinge forward, soft elbows, sweep the dumbbells out to the sides.','bent over reverse fly,rear delt dumbbell fly'],
+  ['upright-row-db','Dumbbell Upright Row','db','','delts:1','Elbows lead, stop at mid chest.',''],
+  ['pull-apart','Band Pull-Apart','bw','bw','delts:1,back:.5','Arms straight, pull the band to the chest, squeeze the shoulder blades.','pull aparts,band pull apart'],
+  ['kickback-tri','Cable Triceps Kickback','cb','','triceps:1','Hinge forward, elbow pinned high, straighten the arm all the way.','triceps kickback,tricep kickback'],
+  ['curl-reverse','Reverse Curl','ez','','biceps:1','Palms down, elbows pinned, slow on the way down.','pronated curl,reverse grip curl'],
+  ['wrist-curl','Barbell Wrist Curl','bb','','','Forearms on the thighs, palms up, curl with the wrists only.','wrist curl'],
+  ['wrist-ext','Barbell Wrist Extension','bb','','','Forearms on the thighs, palms down, lift the knuckles.','reverse wrist curl'],
+  ['lunge-reverse','Reverse Lunge','db','','quads:1,glutes:1','Step back, drop the back knee, drive through the front heel. Reps for one leg.','reverse lunges'],
+  ['lunge-bb','Barbell Lunge','bb','','quads:1,glutes:1','Bar on the upper back, long step, back knee to the floor. Reps for one leg.','walking barbell lunge'],
+  ['split-squat-db','Dumbbell Split Squat','db','','quads:1,glutes:1','Both feet on the floor, drop straight down. Reps for one leg.',''],
+  ['squat-sumo-db','Dumbbell Sumo Squat','db','','glutes:1,quads:.5','Wide stance, toes out, one dumbbell hanging between the legs.','sumo squat'],
+  ['leg-press-single','Single-Leg Press','mc','','quads:1,glutes:.5','One foot in the middle of the platform, full depth. Reps for one leg.','single leg press'],
+  ['hip-thrust-db','Dumbbell Hip Thrust','db','','glutes:1,hams:.5','Dumbbell on the hips, ribs down, squeeze hard at the top.',''],
+  ['clamshell','Banded Clamshell','bw','bw','glutes:1','Band above the knees, heels together, open the top knee. Reps for one side.','clamshells'],
+  ['rdl-cable','Cable Romanian Deadlift','cb','','hams:1,glutes:.5','Rope on a low cable, hinge back until the hamstrings stretch.','cable rdl'],
+  ['nordic-curl','Nordic Ham Curl','bw','bw','hams:1','Ankles anchored, lower as slowly as you can, push back up from the floor.','nordic curl,nordics'],
+  ['ghr','Glute Ham Raise','bw','bw','hams:1,glutes:.5','Knees on the pad, lower under control, curl yourself back up.','ghr'],
+  ['sled-push','Sled Push','mc','','quads:1,glutes:.5','Lean in, short powerful steps. Log the weight and one length per rep.',''],
+  ['crunch','Crunch','bw','bw','abs:1','Ribs to hips, slow on the way down.','crunches'],
+  ['crunch-decline','Decline Crunch','bw','bw','abs:1','Feet hooked, curl up. Hold a plate on the chest to add weight.','decline crunches,weighted decline crunch'],
+  ['plank-long','Long-Lever Plank','bw','time','abs:1','Elbows out in front of the shoulders, squeeze everything.',''],
+  ['l-sit','L-Sit Hold','bw','time','abs:1','Hands on bars or the floor, legs straight out, shoulders pushed down.','l sit']
 ].map(r=>({id:r[0],name:r[1],eq:r[2],kind:r[3]||'load',
-  m:Object.fromEntries(r[4].split(',').map(x=>x.split(':')).map(a=>[a[0],+a[1]])),
+  m:r[4]?Object.fromEntries(r[4].split(',').map(x=>x.split(':')).map(a=>[a[0],+a[1]])):{},
   cue:r[5],alias:r[6]?r[6].split(','):[]}));
 const LIBX=Object.fromEntries(LIB.map(x=>[x.id,x]));
 const EQN={bb:'Barbell',db:'Dumbbell',mc:'Machine',cb:'Cable',sm:'Smith machine',ez:'EZ-bar',tb:'Trap bar',bw:'Bodyweight',as:'Assisted machine'};
@@ -1429,6 +1469,477 @@ function libMatch(name){
 }
 /* the built-in plans point at the library too */
 Object.values(PRESETS).forEach(P=>P.days.forEach(d=>d.exercises.forEach(x=>{ if(!x.lib){ const m=libMatch(x.name); if(m) x.lib=m; } })));
+/* ---- PROGRAMS BASED ON PEOPLE WHO SHARE THEIR TRAINING ----
+   Built from what each person has put out for free: videos, interviews
+   and write-ups of their training. Each guide credits the sources and
+   says plainly it is not their official program. Never copied from a
+   paid program or a leaked PDF. `by` is who it is based on.
+   A lift is tl(id, library id or null, sets, reps, rest, rpe, extra). A
+   library id fills in the name, muscles, bar and kind; a lift that is
+   not in the library carries its own name and muscles in `extra`.
+   amrap:'last' = the last set is as many reps as you can (shown 3+),
+   amrap:'all' = every set to failure. Both arrive tagged F.
+   inc = the jump in lb when the call adds weight (kg users get 5 / 2.5).
+   Reps like 10/6/4 are a pyramid: heavier each set, the target is the
+   smallest number.                                                     */
+function tl(id,lib,sets,reps,rest,rpe,o){
+  const B=lib?LIBX[lib]:null;
+  const x={id:id,name:B?B.name:'',sets:sets,reps:String(reps),rpe:rpe,rest:rest,m:B?Object.assign({},B.m):{},lib:B?B.id:null};
+  if(B&&B.eq==='bb') x.bar=45;
+  if(B&&B.kind==='assist') x.assist=true;
+  if(B&&(B.kind==='bw'||B.kind==='time')) x.kind=B.kind;
+  if(o) Object.keys(o).forEach(k=>{ if(o[k]===undefined) delete x[k]; else x[k]=o[k]; });
+  return x;
+}
+const td=(id,tab,title,ex)=>({id:id,tab:tab,display:tab,title:title,exercises:ex});
+/* the same days again as the second half of the week (ids stay unique) */
+function twice(ds){
+  return ds.concat(ds.map(d=>({id:d.id+'2',tab:d.tab+' 2',display:d.display+' 2',title:d.title,
+    exercises:d.exercises.map(x=>Object.assign({},x,{id:x.id+'2',m:Object.assign({},x.m)}))})));
+}
+const gWeek=rows=>'<h3>The week</h3><table><tbody>'+rows.map(r=>'<tr><td>'+r[0]+'</td><td>'+r[1]+'</td></tr>').join('')+'</tbody></table>';
+const gLink=(t,u)=>'<a href="'+u+'" target="_blank" rel="noopener">'+t+'</a>';
+const gNot=pr=>'<p>Not '+pr+' official program, and not made with or endorsed by '+(pr==='her'?'her':'him')+'. Nothing here is copied from a paid program.</p>';
+/* the how-to every one of these ends with */
+const GUIDE_CORE=
+  '<h3>Logging a set</h3><ul>'+
+  '<li>Every set gets its own row. The greyed number in each box is what you did on that set last time. Tap the dashed <strong>Last</strong> box to fill the row with it.</li>'+
+  '<li>A set logs itself once it has weight and reps and you move on: <strong>Done</strong> on the keypad, another row, or closing the keypad. That starts the rest clock.</li>'+
+  '<li><strong>Repeat</strong> logs the set you just did again. <strong>Use</strong> next to the call logs the suggested numbers. Plus and minus under the rows add or drop a set for today.</li>'+
+  '</ul>'+
+  '<h3>The readout</h3>'+
+  '<p>Above the sets, every lift shows what you did last time and one call for today, read from your reps, the RPE you tag and your note. Week one has no last time, so work up to a weight that leaves a rep or two in the tank and let that be the baseline. A lift you have done in another plan starts from those numbers.</p>'+
+  '<h3>Twelve weeks, three blocks</h3>'+
+  '<p>Every plan here runs in twelve-week blocks: three weeks of work, then a lighter week, three times over. Weeks 4, 8 and 12 cut the sets and the call drops to about 90 percent.</p>'+
+  '<h3>Adding weight</h3>'+
+  '<p>Ranges like 8 to 12 add reps first, then weight once every set reaches the top. Single targets like 5 × 3 add weight as soon as every set hits them.</p>';
+
+const CBUM_PPL={
+  id:'cbum-ppl', name:'CBum PPL', by:'Chris Bumstead', tag:'6 days / push pull legs, A and B',
+  version:PROGRAM_VERSION, fixedTargets:true,
+  days:[
+    td('pushA','Push A','Push A / chest heavy',[
+      tl('benchA','bench-bb',3,'5-8','3 min',9,{main:true,tempo:'Flat or incline. Two heavy sets, then drop the weight for a back-off set of 10 to 12.'}),
+      tl('dbPressA','ohp-db',3,'10-12','2 min',9),
+      tl('flyA','fly-db',3,'10-12','90 sec',9,{ss:true}),
+      tl('triExtA','skullcrusher',4,'7-10','90 sec',9),
+      tl('latRaiseA','lat-raise-db',4,'10-12','60 sec',9),
+      tl('dipA','dip-bw',3,'8-15','90 sec',10,{amrap:'all',tempo:'Stay upright to keep it on the triceps. Every set to failure.'})]),
+    td('pullA','Pull A','Pull A / upper lats',[
+      tl('pulldownA','pulldown',3,'8-10','2 min',9,{main:true,tempo:'Last set is a triple drop: tap plus for the drops and tag them D.'}),
+      tl('rowA','row-bb',3,'6-8','2-3 min',9,{tempo:'Two heavy sets, then a back-off set of 10 to 12.'}),
+      tl('inclineCurlA','curl-incline',4,'10-12','90 sec',9),
+      tl('pullupA','pullup',3,'6-12','2 min',10,{amrap:'all',tempo:'Every set to failure.'}),
+      tl('ezCurlA','curl-ez',4,'8-10','90 sec',9,{tempo:'Two sets of 8 to 10, then two sets where you keep curling for 40 seconds.'})]),
+    td('legsA','Legs A','Legs A / hamstrings and glutes',[
+      tl('lungeA','lunge-walking',3,'12-15 /leg','2 min',9,{main:true,tempo:'Three bodyweight warm-up sets first.'}),
+      tl('rdlA','rdl-bb',3,'10-12','2-3 min',9,{tempo:'Or regular deadlifts for 6 to 8.'}),
+      tl('hipThrustA','hip-thrust',3,'10-12','2 min',9,{ss:true}),
+      tl('kickbackA','kickback-cable',3,'10-12 /leg','90 sec',9),
+      tl('seatedCalfA','calf-seated',6,'10-12','60 sec',9,{ss:true,tempo:'Finish every set with bounce reps to failure.'}),
+      tl('hamCurlA','leg-curl-seated',4,'10-15','60 sec',9,{tempo:'Two sets of 10, then two sets where you keep curling for 40 seconds.'})]),
+    td('pushB','Push B','Push B / delts heavy',[
+      tl('cgBenchB','bench-close-bb',3,'8-10','2-3 min',9,{main:true}),
+      tl('ohpB','ohp-bb',3,'10-12','2 min',9,{tempo:'Standing.'}),
+      tl('pecDeckB','fly-pec-deck',3,'8-15','90 sec',9,{tempo:'One set of 8 to 10, then two sets where you keep going for 40 seconds.'}),
+      tl('ohExtB','oh-ext-cable',3,'10-12','90 sec',9),
+      tl('latRaiseB','lat-raise-db',4,'10-12','60 sec',9,{ss:true}),
+      tl('pushupB','pushup',3,'10-25','60 sec',10,{amrap:'all',tempo:'Paired with the lateral raises. Every set to failure.'})]),
+    td('pullB','Pull B','Pull B / lower lats',[
+      tl('rackPullB','rack-pull',2,'8-10','3 min',9,{main:true,tempo:'Three warm-up sets first. A few easy sets of pull-ups warm the session up.'}),
+      tl('hammerB','curl-hammer',3,'10-12','90 sec',9),
+      tl('revPulldownB','pulldown-reverse',3,'10-12','2 min',9),
+      tl('cableCurlB','curl-cable',3,'10-12','90 sec',9),
+      tl('ezCurlB','curl-ez',2,'8-10','90 sec',9),
+      tl('cableRowB','row-cable',2,'20','2 min',9,{tempo:'Each set is a drop set: keep stripping weight until you reach 20 reps.'}),
+      tl('dbCurlB','curl-db',1,'8-12','90 sec',10,{tempo:'Run the rack: go to failure, grab the next dumbbells down, repeat.'})]),
+    td('legsB','Legs B','Legs B / quads',[
+      tl('squatB','squat-bb',3,'8-12','3 min',9,{main:true,tempo:'Three warm-up sets first. He finishes with one heavy set of 4 to 6.'}),
+      tl('legPressB','leg-press',2,'15-25','2 min',9,{ss:true,tempo:'Keep repping for 40 seconds and log the reps you get.'}),
+      tl('pressCalfB','calf-press',2,'10','60 sec',9,{tempo:'Paired with the leg press. 10 reps or to failure.'}),
+      tl('adductorB','adductor',4,'10-12','60 sec',9),
+      tl('standCalfB','calf-standing',4,'10-12','60 sec',9,{tempo:'Finish every set with bounce reps to failure.'}),
+      tl('legExtB','leg-ext',4,'10-12','90 sec',9,{tempo:'Two straight sets, then two with a triple drop. Tap plus for the drops and tag them D.'})])
+  ],
+  guide:'<div class="guide">'+
+    gWeek([['Push A','Bench, dumbbell press, flies with triceps, laterals, dips'],['Pull A','Pulldown, barbell row, curls, pull-ups'],
+      ['Legs A','Lunges, RDL, hip thrust, calves with leg curls'],['Push B','Close-grip bench, overhead press, pec deck, laterals with push-ups'],
+      ['Pull B','Rack pulls, reverse pulldown, cable row, a lot of curls'],['Legs B','Squat, leg press with calves, adductors, extensions']])+
+    '<p>Push, pull and legs twice a week, an A and a B version of each, so every muscle gets two different sessions. Run them in order and take a day off when you need one.</p>'+
+    '<h3>Where this comes from</h3>'+
+    '<p>Built from the push pull legs split Chris Bumstead has shown in his free training videos, as written up by '+gLink('Total Shape','https://totalshape.com/fitness/chris-bumsteads-push-pull-legs')+'.</p>'+gNot('his')+
+    '<h3>How it runs</h3><ul>'+
+    '<li><strong>Heavy, then back off.</strong> The first lift of the day is two heavy sets and a lighter back-off set for more reps.</li>'+
+    '<li><strong>Time sets.</strong> Some sets run for 40 seconds instead of a rep count. Keep the reps going for the full 40 and log what you got.</li>'+
+    '<li><strong>Drops and failure.</strong> Triple drops, bounce reps on calves and a few lifts taken to failure. Tap a set number to tag it D or F.</li>'+
+    '<li><strong>Pairs.</strong> Flies with triceps, laterals with push-ups, hip thrusts with kickbacks, calves with leg curls. The app runs them as supersets.</li>'+
+    '</ul>'+
+    '<h3>What changed for the app</h3><ul>'+
+    '<li>Warm-up sets are not listed as lifts. Every lift still opens with a warm-up row.</li>'+
+    '<li>The 40-second sets get a rep range so the call knows when to add weight.</li>'+
+    '</ul>'+GUIDE_CORE+'</div>'
+};
+
+const NIPPARD_PPL={
+  id:'nippard-ppl', name:'Smartest PPL', by:'Jeff Nippard', tag:'6 days / push pull legs, strength and size',
+  version:PROGRAM_VERSION, fixedTargets:true,
+  days:[
+    td('legs1','Legs 1','Legs 1 / quad focus',[
+      tl('squat1','squat-bb',3,'4','3-4 min',8,{main:true,tempo:'About 80% of your max. Warm up 10% × 10, 30% × 5, 50% × 4, 65% × 3, 75% × 1-2.'}),
+      tl('rdl1','rdl-bb',3,'10','2-3 min',8),
+      tl('slPress1','leg-press-single',3,'15 /leg','2 min',8),
+      tl('legExt1','leg-ext',3,'10-12','90 sec',9,{tempo:'Slow on the way down, 3 to 4 seconds.'}),
+      tl('legCurl1','leg-curl-seated',3,'10-12','90 sec',9,{tempo:'Last set: 10 more to failure, then halve the weight and go to failure again.'}),
+      tl('calf1','calf-standing',3,'10-12','90 sec',9),
+      tl('crunch1','crunch-decline',2,'10-12','60 sec',9,{ss:true,tempo:'Hold a plate on the chest.'}),
+      tl('plank1','plank-long',2,'30','60 sec',8)]),
+    td('push1','Push 1','Push 1 / chest focus',[
+      tl('bench1','bench-bb',3,'8','3 min',8,{main:true,tempo:'72.5% of your max to start. The program adds a set a week for three weeks, then moves to 75%.'}),
+      tl('mcPress1','press-shoulder-mc',3,'12','2 min',8),
+      tl('dip1','dip-bw',3,'12-15','2 min',8),
+      tl('skull1','skullcrusher',3,'8-10','90 sec',9,{tempo:'Slow on the way down, 3 to 4 seconds.'}),
+      tl('latRaise1','lat-raise-cable',3,'12','90 sec',9,{name:'Egyptian Cable Lateral Raise',tempo:'Lean away from the stack. After each set, mini-sets of 4 until you cannot (myo-reps).'}),
+      tl('kickback1','kickback-tri',2,'20-30','60 sec',9)]),
+    td('pull1','Pull 1','Pull 1 / lat focus',[
+      tl('pullup1','pullup',3,'6','3 min',8,{main:true,name:'Weighted Pull-Up'}),
+      tl('cableRow1','row-cable',3,'10-12','2 min',8),
+      tl('pullover1','pullover-cable',3,'15-20','90 sec',9,{name:'Kneeling Cable Pullover'}),
+      tl('hammer1','curl-hammer',3,'8-10','90 sec',9,{name:'Hammer Cheat Curl',tempo:'A little body English on the way up, slow on the way down.'}),
+      tl('inclineCurl1','curl-incline',2,'12-15','90 sec',9)]),
+    td('legs2','Legs 2','Legs 2 / posterior chain',[
+      tl('deadlift2','deadlift',3,'3','3-4 min',8,{main:true,tempo:'80 to 85% of your max.'}),
+      tl('hack2','squat-hack',3,'10-12','2-3 min',8),
+      tl('slHip2','hip-thrust-single',2,'15 /leg','90 sec',9,{name:'Weighted Single-Leg Hip Thrust'}),
+      tl('nordic2','nordic-curl',3,'10','90 sec',9,{ss:true,tempo:'Use a band or push off the floor until you can do them clean.'}),
+      tl('backExt2','back-ext',3,'10','90 sec',8,{name:'Prisoner Back Extension'}),
+      tl('calf2',null,3,'8-10 /leg','60 sec',9,{name:'Single-Leg Leg Press Calf Raise',m:{calves:1}}),
+      tl('lsit2','l-sit',3,'15-30','60 sec',8,{name:'Weighted L-Sit Hold'})]),
+    td('push2','Push 2','Push 2 / delt focus',[
+      tl('ohp2','ohp-bb',4,'4','3 min',8,{main:true,tempo:'About 80% of your max.'}),
+      tl('cgBench2','bench-close-bb',3,'10','2-3 min',8),
+      tl('crossover2','fly-cable',3,'10-12','90 sec',9,{name:'Cable Crossover'}),
+      tl('ohExt2','oh-ext-cable',3,'10-12','90 sec',9),
+      tl('latRaise2','lat-raise-db',3,'21','90 sec',9,{name:'Dumbbell Lateral Raise 21s',tempo:'7 in the bottom half, 7 in the top half, then 7 full reps.'}),
+      tl('neck2',null,3,'10-12','60 sec',8,{name:'Neck Flexion and Extension',tempo:'Light and slow. Leave it out if you would rather not.'})]),
+    td('pull2','Pull 2','Pull 2 / mid-back and rear delts',[
+      tl('pulldown2','pulldown',3,'10-12','2 min',8,{main:true,name:'Omni-Grip Lat Pulldown',tempo:'A different grip each set: wide, close, then underhand.'}),
+      tl('csRow2','row-cs',3,'10-12','2 min',8),
+      tl('facePull2','face-pull',3,'15-20','90 sec',9,{name:'Rope Face Pull'}),
+      tl('shrug2','shrug-db',3,'15-20','90 sec',9,{name:'Incline Dumbbell Shrug',tempo:'Optional.'}),
+      tl('revPec2','rear-delt-fly',2,'15','90 sec',9),
+      tl('revCurl2','curl-reverse',3,'10','60 sec',9,{ss:true}),
+      tl('supCurl2','curl-ez',3,'10','60 sec',9)])
+  ],
+  guide:'<div class="guide">'+
+    gWeek([['Legs 1','Squat, RDL, single-leg press, extensions, curls, calves, abs'],['Push 1','Bench, machine press, dips, skull crushers, laterals'],
+      ['Pull 1','Weighted pull-ups, cable row, pullover, curls'],['Legs 2','Deadlift, hack squat, hip thrust, nordics, calves, L-sit'],
+      ['Push 2','Overhead press, close-grip bench, crossovers, 21s'],['Pull 2','Pulldown, chest-supported row, face pulls, rear delts, curls']])+
+    '<p>Six days in this order, legs first. Each muscle gets two sessions a week with a different focus: quads then hamstrings, chest then delts, lats then mid-back.</p>'+
+    '<h3>Where this comes from</h3>'+
+    '<p>Built from Jeff Nippard’s free YouTube video “The Smartest Push Pull Legs Routine”, as written up by '+gLink('BoxRox','https://www.boxrox.com/the-smartest-push-pull-legs-routine-2/')+'.</p>'+gNot('his')+
+    '<h3>How it runs</h3><ul>'+
+    '<li><strong>One strength lift a day.</strong> Squat, bench, pull-up, deadlift and overhead press run low reps at a set share of your max. The rest is hypertrophy work.</li>'+
+    '<li><strong>Slow lowering.</strong> Leg extensions and skull crushers take 3 to 4 seconds on the way down.</li>'+
+    '<li><strong>Extra reps after the set.</strong> Myo-reps on lateral raises and a double drop on leg curls. Tag the extras D.</li>'+
+    '<li><strong>Start light.</strong> His advice is to keep the weights easy in week one.</li>'+
+    '</ul>'+
+    '<h3>What changed for the app</h3><ul>'+
+    '<li>The percentages sit on the lift as a note. Log the weight you use and the call takes it from there.</li>'+
+    '<li>Neck work is in as he wrote it. Remove it under Edit if you do not want it.</li>'+
+    '</ul>'+GUIDE_CORE+'</div>'
+};
+
+const SULEK_ROTATION={
+  id:'sulek-rotation', name:'Sulek Rotation', by:'Sam Sulek', tag:'4 days / chest, back, legs, arms',
+  version:PROGRAM_VERSION, fixedTargets:true,
+  days:[
+    td('chest','Chest','Chest and side delts',[
+      tl('inclineDb','bench-incline-db',3,'8-12','2 min',10,{main:true}),
+      tl('mcPress','press-chest-mc',2,'8-12','2 min',10,{tempo:'Neutral grip.'}),
+      tl('pecDeck','fly-pec-deck',2,'8-12','90 sec',10),
+      tl('highFly','fly-cable',1,'8-12','90 sec',10,{name:'High Cable Fly'}),
+      tl('latRaise','lat-raise-db',2,'8-12','90 sec',10)]),
+    td('back','Back','Back and rear delts',[
+      tl('chinup','chinup',2,'8-12','2 min',10,{main:true,name:'Weighted Chin-Up'}),
+      tl('pulldown','pulldown',2,'8-12','2 min',10,{name:'Wide-Grip Lat Pulldown'}),
+      tl('vRow','row-cable',2,'8-12','2 min',10,{name:'Seated V-Bar Cable Row'}),
+      tl('saRow','row-cable-single',1,'8-12','90 sec',10,{name:'Single-Arm Bent-Over Cable Row'}),
+      tl('rearFly','rear-delt-fly',1,'8-12','60 sec',10,{ss:true}),
+      tl('pullover','pullover-cable',1,'8-12','60 sec',10)]),
+    td('legs','Legs','Legs',[
+      tl('lyingCurl','leg-curl-lying',2,'8-12','90 sec',10,{main:true}),
+      tl('cableRdl','rdl-cable',2,'8-12','2 min',10),
+      tl('hack','squat-hack',2,'8-12','2-3 min',10,{tempo:'Or a Smith machine front squat.'}),
+      tl('legPress','leg-press',1,'15-20','2 min',10),
+      tl('legExt','leg-ext',1,'8-12','90 sec',10),
+      tl('calf','calf-standing',2,'8-12','60 sec',10)]),
+    td('arms','Arms','Arms',[
+      tl('pushdown','pushdown-rope',2,'8-12','90 sec',10,{main:true}),
+      tl('cablePreacher',null,2,'8-12','90 sec',10,{name:'Cable Preacher Curl',m:{biceps:1}}),
+      tl('ohExt','oh-ext-cable',2,'8-12','90 sec',10),
+      tl('cableHammer','curl-rope-hammer',2,'8-12','90 sec',10),
+      tl('crossExt',null,1,'8-12','60 sec',10,{name:'Cross-Cable Triceps Extension',m:{triceps:1}}),
+      tl('saPreacher',null,1,'8-12','60 sec',10,{name:'Single-Arm Preacher Curl',m:{biceps:1}})])
+  ],
+  guide:'<div class="guide">'+
+    gWeek([['Chest','Incline dumbbells, machine press, pec deck, cable fly, laterals'],['Back','Chin-ups, pulldown, rows, rear delts with pullovers'],
+      ['Legs','Leg curl, cable RDL, hack squat, leg press, extensions, calves'],['Arms','Pushdowns, preacher curls, extensions, hammer curls']])+
+    '<p>A four-day rotation with no fixed rest days: take a day off when your body asks for one. Sessions run about 45 minutes and every muscle gets around three days to recover.</p>'+
+    '<h3>Where this comes from</h3>'+
+    '<p>Sam Sulek does not follow a written program. This is the rotation his videos show, as pieced together by '+gLink('Set For Set','https://www.setforset.com/blogs/news/sam-sulek-training-program')+'.</p>'+gNot('his')+
+    '<h3>How it runs</h3><ul>'+
+    '<li><strong>Few sets, all to failure.</strong> One to three hard sets a lift. That is why every lift says RPE 10.</li>'+
+    '<li><strong>Add a little each set.</strong> Go up a touch in weight on each extra set.</li>'+
+    '<li><strong>Past failure.</strong> Once a set dies, he keeps going with partial reps in the stretched position.</li>'+
+    '<li><strong>Control.</strong> Full range, slow on the way down, and he squeezes the top of most reps.</li>'+
+    '<li><strong>Cardio.</strong> Around 30 minutes of easy cardio most days, usually a recumbent bike.</li>'+
+    '</ul>'+
+    '<h3>What changed for the app</h3><ul>'+
+    '<li>Reps are 8 to 12 unless noted, the range in the write-up. The call adds weight once every set reaches 12.</li>'+
+    '<li>Logging RPE 10 here is on target, so the call does not read it as too heavy.</li>'+
+    '</ul>'+GUIDE_CORE+'</div>'
+};
+
+const ETHIER_PPL={
+  id:'ethier-ppl', name:'Ethier PPL', by:'Jeremy Ethier', tag:'6 days / push pull legs, run twice',
+  version:PROGRAM_VERSION, fixedTargets:true,
+  days:twice([
+    td('push','Push','Push / chest, shoulders, triceps',[
+      tl('inclineBench','bench-incline-bb',3,'6-8','2-3 min',8,{main:true}),
+      tl('standPress','ohp-db',3,'10-15','2-3 min',8,{name:'Standing Dumbbell Shoulder Press'}),
+      tl('pausedDb','bench-db',3,'8-12','2-3 min',8,{name:'Paused Flat Dumbbell Press',tempo:'Pause for a second at the bottom.'}),
+      tl('leanLat','lat-raise-db',2,'10-15 /arm','1 min',9,{name:'Lean-Away Lateral Raise',tempo:'One arm at a time, leaning away from a post.'}),
+      tl('declineFly','fly-cable',2,'10-15','1.5-2 min',9,{name:'Seated Decline Cable Fly',tempo:'Turn the palms up as the hands come together.'}),
+      tl('inclineExt','oh-ext-db',2,'10-15','1.5-2 min',9,{name:'Incline Dumbbell Overhead Extension'})]),
+    td('pull','Pull','Pull / back, rear delts, biceps',[
+      tl('pullup','pullup',3,'6-10','2-2.5 min',8,{main:true,tempo:'Or kneeling lat pulldowns for 10 to 15.'}),
+      tl('bbRow','row-bb',3,'10-15','2-2.5 min',8),
+      tl('revPulldown','pulldown-reverse',3,'8-12','2 min',8),
+      tl('rearRow','row-rear-delt',3,'10-15','2 min',9),
+      tl('narrowCurl','curl-bb',2,'8-12','1.5-2 min',9,{name:'Narrow-Grip Barbell Curl'}),
+      tl('facePull','face-pull',2,'10-15','1.5 min',9,{tempo:'Kneeling or lying.'})]),
+    td('legs','Legs','Legs / squat, hips, single leg',[
+      tl('squat','squat-bb',3,'6-10','2-3 min',8,{main:true,tempo:'Or front squats.'}),
+      tl('hipThrust','hip-thrust',3,'12-15','2-3 min',8),
+      tl('splitSquat','split-squat',4,'8-12 /leg','1 min',8,{tempo:'Newer lifters: a regular split squat. Experienced: Bulgarian.'}),
+      tl('ghr','ghr',3,'10-15','2 min',9)])
+  ]),
+  guide:'<div class="guide">'+
+    gWeek([['Push','Incline bench, shoulder press, paused dumbbell press, laterals, flies, extensions'],['Pull','Pull-ups, barbell row, reverse pulldown, rear delt row, curls, face pulls'],
+      ['Legs','Squat, hip thrust, split squats, glute ham raise'],['Round 2','The same three sessions again']])+
+    '<p>Push, pull, legs, a rest day, then all three again. The second round is the same lifts, so each one gets its own week-to-week call.</p>'+
+    '<h3>Where this comes from</h3>'+
+    '<p>Built from the free push pull legs routine Jeremy Ethier gives away with his video and on '+gLink('Built With Science','https://builtwithscience.com/fitness-tips/push-pull-legs-routine/')+'. The lift choices, sets, reps and rest times are his.</p>'+gNot('his')+
+    '<h3>How it runs</h3><ul>'+
+    '<li><strong>Sets by experience.</strong> His routine gives a range of sets. Newer lifters take the low end, which is what this copy uses. Once you are past the beginner stage, add a set to each lift under Edit.</li>'+
+    '<li><strong>Swaps for your level.</strong> Lat pulldowns for pull-ups, front squats for back squats, regular split squats before Bulgarian.</li>'+
+    '<li><strong>Abs and calves.</strong> He leaves them to you: add them to any day or do them on rest days.</li>'+
+    '<li><strong>Rest is part of the program.</strong> The rest times are his and the clock follows them.</li>'+
+    '</ul>'+GUIDE_CORE+'</div>'
+};
+
+const CELA_SPLIT={
+  id:'cela-split', name:'Glute Split', by:'Krissy Cela', tag:'4 days / glutes, upper, quads, shoulders',
+  version:PROGRAM_VERSION, fixedTargets:true,
+  days:[
+    td('glutes','Glutes','Glutes / glutes and hamstrings',[
+      tl('dbRdl','rdl-db',4,'10','1 min',8,{main:true}),
+      tl('dbHipThrust','hip-thrust-db',4,'10','1 min',8,{ss:true}),
+      tl('bandBridge','glute-bridge-band',4,'10','1 min',8),
+      tl('splitSq','split-squat-db',3,'10 /leg','1 min',8),
+      tl('sumoSq','squat-sumo-db',3,'10','1 min',8,{ss:true}),
+      tl('clam','clamshell',3,'10 /side','1 min',8)]),
+    td('upper','Upper','Upper / back, delts, biceps',[
+      tl('sideRaise','lat-raise-db',2,'8-10','60 sec',8),
+      tl('frontRaise','raise-front-db',2,'8-10','60 sec',8),
+      tl('pullup','pullup',2,'10-20','90 sec',9,{tempo:'Her version is 2 × 20. On the assisted machine, switch Type to Assisted under Edit.'}),
+      tl('bbRow','row-bb',3,'12-15','90 sec',8,{main:true}),
+      tl('facePull','face-pull',3,'12-15','60 sec',8),
+      tl('rearFly','fly-rear-db',3,'12-15','60 sec',8),
+      tl('pulldown','pulldown',3,'12-15','90 sec',8),
+      tl('wideRow','row-cable',4,'12-15','90 sec',8,{name:'Wide-Grip Seated Row'}),
+      tl('cableCurl','curl-cable',4,'12-15','60 sec',9),
+      tl('hammer','curl-hammer',4,'12-15','60 sec',9)]),
+    td('quads','Quads','Quads / quads and calves',[
+      tl('squat','squat-bb',5,'10-15','2 min',8,{main:true}),
+      tl('bbLunge','lunge-bb',5,'10-15 /leg','2 min',8,{name:'Walking Barbell Lunge'}),
+      tl('smithSldl','sldl',5,'10-15','2 min',8,{name:'Smith Machine Stiff-Leg Deadlift',bar:undefined}),
+      tl('lyingCurl','leg-curl-lying',5,'10-15','90 sec',8),
+      tl('hipThrust','hip-thrust',5,'10-15','2 min',8),
+      tl('calf','calf-standing',5,'10-15','60 sec',8)]),
+    td('shoulders','Shoulders','Shoulders',[
+      tl('saPress','press-single-db',4,'10 /arm','60 sec',8,{main:true,name:'Narrow Single-Arm Press',tempo:'Kneeling gives you more control.'}),
+      tl('milComplex',null,3,'12','60 sec',8,{name:'Military Press Complex',m:{delts:1,triceps:.5},tempo:'Light dumbbells, strict reps.'}),
+      tl('latRaise','lat-raise-db',4,'12-15','60 sec',9,{tempo:'Lean slightly forward.'}),
+      tl('pullApart','pull-apart',4,'12','45 sec',8),
+      tl('uprightRow','upright-row-db',3,'12','60 sec',8)])
+  ],
+  guide:'<div class="guide">'+
+    gWeek([['Glutes','Dumbbell RDL, hip thrusts with bridges, split squats, sumo squats with clamshells'],['Upper','Raises, pull-ups, rows, face pulls, pulldowns, curls'],
+      ['Quads','Squat, walking lunges, stiff-leg deadlift, leg curl, hip thrust, calves'],['Shoulders','Single-arm press, military complex, laterals, pull-aparts, upright rows']])+
+    '<p>Two lower days and two upper days. Alternate them so the two leg days never land back to back.</p>'+
+    '<h3>Where this comes from</h3>'+
+    '<p>Krissy Cela has said she trains glutes and hamstrings, quads and calves, and two upper sessions a week. The days here are workouts she has shared for free: her glutes and hamstrings session in '+gLink('Coach','https://coachweb.com/workouts/leg-workouts/strengthen-your-lower-body-with-krissy-celas-six-move-workout-for-the-gym')+', her shoulder workout in '+gLink('Fit&amp;Well','https://www.fitandwell.com/news/this-shoulder-workout-with-dumbbells-will-build-bigger-arms')+', and a fan write-up of her upper and leg days on '+gLink('Vigour Fact','https://vigourfact.com/krissy-cela-workout-routine-and-diet-plan/')+'.</p>'+gNot('her')+
+    '<h3>How it runs</h3><ul>'+
+    '<li><strong>Wake the glutes up first.</strong> Before a leg day: bodyweight reverse lunges, lateral squats, donkey kicks and fire hydrants, 2 sets each.</li>'+
+    '<li><strong>Pairs.</strong> Hip thrusts go straight into banded bridges, sumo squats into clamshells. Rest after the pair, not between.</li>'+
+    '<li><strong>A minute of rest.</strong> Most of her sets rest about 60 seconds.</li>'+
+    '<li><strong>Another glute day.</strong> Her 45-minute lower body session in '+gLink('PureWow','https://www.purewow.com/wellness/minimal-equipment-lower-body-workout')+': barbell sumo deadlift, barbell hip thrust, reverse lunges and Bulgarian split squats, 3 × 10 each. Swap it in for the glutes day now and then.</li>'+
+    '</ul>'+GUIDE_CORE+'</div>'
+};
+
+const OCEANE_ATHLETE={
+  id:'oceane-athlete', name:'Athlete Week', by:'Natacha Oceane', tag:'4 days / power, upper, lower, skill',
+  version:PROGRAM_VERSION, fixedTargets:true,
+  days:[
+    td('power','Power','Power / dynamic full body, fast not heavy',[
+      tl('snatch',null,2,'10-15 /arm','90 sec',7,{main:true,name:'Dumbbell Single-Arm Snatch',m:{glutes:.5,hams:.5,delts:.5,back:.5}}),
+      tl('thruster',null,3,'8-15','90 sec',7,{name:'Alternating Landmine Thruster',m:{quads:.5,delts:1,triceps:.5}}),
+      tl('rotRow',null,3,'12-15','60 sec',7,{name:'Rotational Cable Row',m:{back:1,abs:.5}}),
+      tl('squatHoldRow',null,3,'30','60 sec',7,{name:'Squat Hold Chest Row',kind:'time',m:{back:1,quads:.5},tempo:'Hold the bottom of a squat while you row. Log the weight and the seconds.'}),
+      tl('dbClean',null,4,'20','60 sec',7,{name:'Alternating Dumbbell Clean',m:{glutes:.5,hams:.5,back:.5}}),
+      tl('gmRow',null,2,'12','60 sec',7,{name:'Cable Good Morning to Row',m:{hams:.5,back:1}}),
+      tl('crossPulldown',null,2,'16','60 sec',7,{name:'Cable Cross Pulldown',m:{back:1}}),
+      tl('jumps',null,3,'10-12','90 sec',7,{name:'Kneeling Squat Jump to Box Jump',kind:'bw',m:{quads:1,glutes:.5}})]),
+    td('upper','Upper','Upper / upper body and core',[
+      tl('wPullup','pullup',4,'5-10','2 min',10,{main:true,name:'Weighted Pull-Up',amrap:'all',tempo:'Every set to failure.'}),
+      tl('bwPullup',null,1,'5-15','2 min',10,{name:'Pull-Up Burnout',kind:'bw',amrap:'all',m:{back:1,biceps:.5},tempo:'Bodyweight, to failure.'}),
+      tl('bench','bench-bb',4,'5-8','2-3 min',8),
+      tl('wPushup','pushup',2,'10-20','90 sec',10,{name:'Weighted Push-Up',amrap:'all'}),
+      tl('bwPushup',null,1,'10-30','90 sec',10,{name:'Push-Up Burnout',kind:'bw',amrap:'all',m:{chest:1,triceps:.5},tempo:'Bodyweight, to failure.'}),
+      tl('hsTaps',null,3,'12-15','90 sec',8,{name:'Handstand Shoulder Taps',kind:'bw',m:{delts:1,abs:.5}}),
+      tl('mowerRow','row-cable-single',3,'10-15 /arm','60 sec',8,{name:'Single-Arm Mower Row'}),
+      tl('pike',null,3,'10','90 sec',8,{name:'Pike Push-Up',kind:'bw',m:{delts:1,triceps:.5}}),
+      tl('antiRot',null,2,'16','60 sec',8,{name:'Half-Kneeling Anti-Rotation Press',m:{abs:1}}),
+      tl('dips','dip-bw',2,'8-15','90 sec',10,{amrap:'all',tempo:'To failure.'})]),
+    td('lower','Lower','Lower / heavier, for size',[
+      tl('revLunge','lunge-reverse',5,'10-12 /leg','90 sec',8,{main:true}),
+      tl('jumpSplit',null,2,'10-16','90 sec',8,{name:'Rear-Elevated Jumping Split Squat',kind:'bw',m:{quads:1,glutes:.5}}),
+      tl('saSldl',null,2,'10-15','90 sec',8,{name:'Single-Arm Stiff-Leg Deadlift',m:{hams:1,glutes:.5}}),
+      tl('openLunge','lunge-walking',4,'12-18 /leg','90 sec',8,{name:'Open-Leg Walking Lunge'}),
+      tl('hipThrust','hip-thrust',4,'14-20','2 min',8),
+      tl('bandPress','leg-press',3,'8-12','2 min',8,{name:'Banded Leg Press'}),
+      tl('sled','sled-push',4,'1','2 min',8,{tempo:'One length a set at a steady, middle speed. Log the weight on the sled.'})]),
+    td('skill','Skill','Skill / strength, core, mobility',[
+      tl('oaPushup',null,3,'3-8 /side','90 sec',10,{main:true,name:'Band-Assisted One-Arm Push-Up',kind:'bw',amrap:'all',m:{chest:1,triceps:.5,abs:.5}}),
+      tl('hsDrill',null,2,'8','60 sec',7,{name:'Half Handstand Drill',kind:'bw',m:{delts:1}}),
+      tl('ringDl',null,3,'6-10','90 sec',8,{name:'Ring Inverted Deadlift',kind:'bw',m:{hams:1,abs:.5}}),
+      tl('bosu',null,3,'5','60 sec',7,{name:'Bosu Single-Leg Complex',kind:'bw',m:{glutes:.5,quads:.5}}),
+      tl('wPistol',null,4,'10','90 sec',8,{name:'Weighted Alternating Pistol Squat',kind:'bw',m:{quads:1,glutes:.5}}),
+      tl('bwPistol',null,1,'10','90 sec',8,{name:'Alternating Pistol Squat',kind:'bw',m:{quads:1,glutes:.5}}),
+      tl('muscleUp',null,2,'3-8','2 min',10,{name:'Band-Assisted Muscle-Up',kind:'bw',amrap:'all',m:{back:1,triceps:.5}}),
+      tl('ballThrow',null,2,'12-16','60 sec',7,{name:'Single-Leg Rotational Ball Throw',m:{abs:1}}),
+      tl('kickSit',null,4,'20-25','60 sec',7,{name:'Forward Kick Sit',kind:'bw',m:{abs:.5,quads:.5}})])
+  ],
+  guide:'<div class="guide">'+
+    gWeek([['Power','Snatches, thrusters, cleans, rows and jumps, moved fast'],['Upper','Weighted pull-ups and push-ups to failure, bench, handstand work, core'],
+      ['Lower','Reverse lunges, jumping split squats, hip thrusts, leg press, sled'],['Skill','One-arm push-ups, handstands, pistols, muscle-ups, rotation']])+
+    '<p>Four training days with rest in between: power, upper, a rest day, lower, then skill. Active recovery like walking or skating fits on the off days.</p>'+
+    '<h3>Where this comes from</h3>'+
+    '<p>Built from Natacha Oceane’s training week as described by '+gLink('Generation Iron','https://generationiron.com/natacha-oceane-profile/')+'. She is a hybrid athlete with ultramarathons and an Ironman-distance triathlon behind her, so this is lifting built to sit next to endurance work.</p>'+gNot('her')+
+    '<h3>How it runs</h3><ul>'+
+    '<li><strong>Power day is about speed.</strong> Pick weights you can move fast. Stop a set when the speed goes.</li>'+
+    '<li><strong>Upper day goes to failure.</strong> Weighted pull-ups and push-ups to failure, then one bodyweight burnout set.</li>'+
+    '<li><strong>Lower day is the heavy one.</strong> Heavier weights for size.</li>'+
+    '<li><strong>Skill day.</strong> Strength, balance and control. Use bands until the full version is clean.</li>'+
+    '<li><strong>Running.</strong> She pairs this with running and endurance work. Add your runs on the other days; the app tracks the lifting.</li>'+
+    '</ul>'+
+    '<h3>What changed for the app</h3><ul>'+
+    '<li>Sets to failure get a rep range so the call can tell when to add weight. Every one arrives tagged F.</li>'+
+    '<li>Bodyweight moves log what you add, 0 for none.</li>'+
+    '</ul>'+GUIDE_CORE+'</div>'
+};
+
+const ARNOLD_SPLIT={
+  id:'arnold-split', name:'Arnold Split', by:'Arnold Schwarzenegger', tag:'6 days / chest+back, delts+arms, legs',
+  version:PROGRAM_VERSION, fixedTargets:true,
+  days:twice([
+    td('cb','Chest+Back','Chest and back',[
+      tl('bench','bench-bb',5,'8-12','90 sec',9,{main:true}),
+      tl('incline','bench-incline-bb',5,'8-12','90 sec',9),
+      tl('pullover','pullover-db',5,'8-12','60 sec',9),
+      tl('pullup','pullup',4,'6-12','90 sec',10,{amrap:'all',tempo:'As many reps as you can, every set. Lat pulldowns are a fine swap.'}),
+      tl('row','row-bb',5,'8-12','90 sec',9),
+      tl('deadlift','deadlift',3,'10/6/4','2 min',9,{tempo:'Pyramid: 10 reps, then 6, then 4, heavier each set.'}),
+      tl('legRaise','leg-raise',5,'25','60 sec',8)]),
+    td('sa','Delts+Arms','Shoulders and arms',[
+      tl('ohp','ohp-bb',5,'8-12','90 sec',9,{main:true}),
+      tl('latRaise','lat-raise-db',5,'8-12','60 sec',9),
+      tl('pushPress','push-press',5,'8-12','90 sec',9),
+      tl('bbCurl','curl-bb',5,'8-12','60 sec',9),
+      tl('dbCurl','curl-db',5,'8-12','60 sec',9),
+      tl('cgBench','bench-close-bb',5,'8-12','90 sec',9),
+      tl('lyingExt','skullcrusher',5,'8-12','60 sec',9,{name:'Barbell Lying Triceps Extension',bar:45}),
+      tl('wristCurl','wrist-curl',5,'8-12','60 sec',8),
+      tl('wristExt','wrist-ext',5,'8-12','60 sec',8),
+      tl('crunch','crunch',5,'25','60 sec',8)]),
+    td('legs','Legs','Legs',[
+      tl('squat','squat-bb',5,'8-12','2 min',9,{main:true}),
+      tl('lunge','lunge-bb',5,'8-12 /leg','90 sec',9),
+      tl('legCurl','leg-curl-lying',5,'8-12','60 sec',9),
+      tl('calf','calf-standing',5,'8-12','60 sec',9),
+      tl('sldl','sldl',3,'10/6/4','90 sec',9,{tempo:'Pyramid: 10, 6, then 4, heavier each set.'}),
+      tl('goodMorning','good-morning',3,'10/6/4','90 sec',9,{tempo:'Pyramid: 10, 6, then 4, heavier each set.'}),
+      tl('legRaiseL','leg-raise',5,'25','60 sec',8)])
+  ]),
+  guide:'<div class="guide">'+
+    gWeek([['Chest+Back','Bench, incline, pullovers, pull-ups, rows, deadlift pyramid'],['Delts+Arms','Overhead press, laterals, push press, curls, close-grip, extensions, forearms'],
+      ['Legs','Squat, lunges, leg curl, calves, stiff-leg and good morning pyramids'],['Second half','All three again, then Sunday off']])+
+    '<p>Every muscle twice a week, six days on. If six in a row is too much, rest after the first three.</p>'+
+    '<h3>Where this comes from</h3>'+
+    '<p>The split Arnold Schwarzenegger trained on in his competition years, as laid out by '+gLink('StrengthLog','https://www.strengthlog.com/arnold-split')+'.</p>'+gNot('his')+
+    '<h3>How it runs</h3><ul>'+
+    '<li><strong>Volume.</strong> Mostly 5 sets of 8 to 12. It is a lot of work; build into it.</li>'+
+    '<li><strong>Double progression.</strong> When every set hits 12, add weight.</li>'+
+    '<li><strong>Pyramids.</strong> Deadlifts, stiff-leg deadlifts and good mornings go 10, 6, 4, heavier each set.</li>'+
+    '<li><strong>Short rest.</strong> Arnold rested a minute or less. Longer is fine if you want more weight on the bar.</li>'+
+    '<li><strong>Supersets.</strong> He paired opposite muscles, chest with back, biceps with triceps. Link any two under Edit with Superset.</li>'+
+    '</ul>'+GUIDE_CORE+'</div>'
+};
+
+const GZCLP={
+  id:'gzclp', name:'GZCLP', by:'Cody Lefever', tag:'4 days / strength in three tiers',
+  version:PROGRAM_VERSION, fixedTargets:true,
+  days:[
+    td('a1','A1','A1 / squat day',[
+      tl('squatT1','squat-bb',5,'3','3-5 min',9,{main:true,amrap:'last',inc:10,tempo:'Tier 1. Last set: as many reps as you can.'}),
+      tl('benchT2','bench-bb',3,'10','2-3 min',8,{inc:5,tempo:'Tier 2.'}),
+      tl('pulldownT3','pulldown',3,'15','60-90 sec',9,{amrap:'last',tempo:'Tier 3. Last set: as many reps as you can.'})]),
+    td('b1','B1','B1 / overhead press day',[
+      tl('ohpT1','ohp-bb',5,'3','3-5 min',9,{main:true,amrap:'last',inc:5,tempo:'Tier 1. Last set: as many reps as you can.'}),
+      tl('deadliftT2','deadlift',3,'10','2-3 min',8,{inc:10,tempo:'Tier 2.'}),
+      tl('rowT3','row-db',3,'15','60-90 sec',9,{amrap:'last',tempo:'Tier 3. Last set: as many reps as you can.'})]),
+    td('a2','A2','A2 / bench day',[
+      tl('benchT1','bench-bb',5,'3','3-5 min',9,{main:true,amrap:'last',inc:5,tempo:'Tier 1. Last set: as many reps as you can.'}),
+      tl('squatT2','squat-bb',3,'10','2-3 min',8,{inc:10,tempo:'Tier 2.'}),
+      tl('pulldownT3b','pulldown',3,'15','60-90 sec',9,{amrap:'last',tempo:'Tier 3. Last set: as many reps as you can.'})]),
+    td('b2','B2','B2 / deadlift day',[
+      tl('deadliftT1','deadlift',5,'3','3-5 min',9,{main:true,amrap:'last',inc:10,tempo:'Tier 1. Last set: as many reps as you can.'}),
+      tl('ohpT2','ohp-bb',3,'10','2-3 min',8,{inc:5,tempo:'Tier 2.'}),
+      tl('rowT3b','row-db',3,'15','60-90 sec',9,{amrap:'last',tempo:'Tier 3. Last set: as many reps as you can.'})])
+  ],
+  guide:'<div class="guide">'+
+    gWeek([['A1','Squat heavy, bench for 10s, pulldowns'],['B1','Overhead press heavy, deadlift for 10s, rows'],
+      ['A2','Bench heavy, squat for 10s, pulldowns'],['B2','Deadlift heavy, overhead press for 10s, rows']])+
+    '<p>Three sessions a week, rotating through the four days: A1, B1, A2 one week, B2, A1, B1 the next. One week in the app is the four days, so it runs a little longer than a calendar week.</p>'+
+    '<h3>Where this comes from</h3>'+
+    '<p>GZCLP is Cody Lefever’s free linear progression for newer lifters, from the '+gLink('r/gzcl wiki','https://www.reddit.com/r/gzcl/wiki/gzclp')+' and '+gLink('Boostcamp','https://www.boostcamp.app/coaches/cody-lefever/gzcl-program-gzclp')+'.</p>'+gNot('his')+
+    '<h3>How it runs</h3><ul>'+
+    '<li><strong>Tier 1</strong> is the heavy lift: 5 × 3 with the last set as many reps as you can. Rest 3 to 5 minutes.</li>'+
+    '<li><strong>Tier 2</strong> is a lighter main lift for volume: 3 × 10. Rest 2 to 3 minutes.</li>'+
+    '<li><strong>Tier 3</strong> is back work for 15s, last set as many as you can. Rest 60 to 90 seconds.</li>'+
+    '<li><strong>Add weight every session</strong> you finish: 5 pounds on bench and overhead press, 10 on squat and deadlift. The call does those jumps for you.</li>'+
+    '<li><strong>When you miss,</strong> keep the weight and change the scheme. Tier 1 goes 5 × 3, then 6 × 2, then 10 × 1. Tier 2 goes 3 × 10, then 3 × 8, then 3 × 6. Change the sets and reps under Edit when it happens.</li>'+
+    '<li><strong>Tier 3</strong> adds weight once the last set reaches 25 reps.</li>'+
+    '</ul>'+
+    '<h3>What changed for the app</h3><ul>'+
+    '<li>GZCLP has no planned light weeks. The app’s weeks 4, 8 and 12 cut the sets; tap plus to run your normal sets if you would rather not.</li>'+
+    '<li>The call adds weight to tier 3 once every set hits 15. Hold it until the last set gets 25 if you want the original rule.</li>'+
+    '</ul>'+GUIDE_CORE+'</div>'
+};
+
+[CBUM_PPL,NIPPARD_PPL,SULEK_ROTATION,ETHIER_PPL,CELA_SPLIT,OCEANE_ATHLETE,ARNOLD_SPLIT,GZCLP].forEach(P=>{ PRESETS[P.id]=P; });
+
 const DEFAULT_PID = HEAVY_ROTATION.id;
 
 /* ---- PERSONAL PLANS ----
@@ -1656,7 +2167,7 @@ function workSets(e){ return e&&e.sets?e.sets.filter(x=>!isWarm(x)):[]; }
 function doneSets(e){ return workSets(e).filter(setDone); }
 function allDone(e){ return e&&e.sets?e.sets.filter(setDone):[]; }
 const hasData=e=>doneSets(e).length>0;
-function ensureSets(e,n){
+function ensureSets(e,n,ex){
   /* Only shape an untouched entry. Anything already logged keeps whatever
      rows it has, so old sessions don't lose a set to a retro warm-up. */
   if(!allDone(e).length && (!e.sets.length || !isWarm(e.sets[0]))) e.sets=[{w:'',r:'',warm:true}];
@@ -1664,7 +2175,13 @@ function ensureSets(e,n){
      the re-render after a tap immediately re-added the row they removed,
      so the minus button looked broken. */
   const want = e.n || n;
-  for(let i=workSets(e).length;i<want;i++) e.sets.push({w:'',r:''});
+  /* AMRAP lifts: the set(s) to failure arrive tagged F, never on a deload */
+  const am = ex&&ex.amrap&&!isDeload(S.week) ? ex.amrap : '';
+  for(let i=workSets(e).length;i<want;i++){
+    const s={w:'',r:''};
+    if((am==='all'&&i<n)||(am==='last'&&i===n-1)) s.k='f';
+    e.sets.push(s);
+  }
 }
 /* ASSISTED LIFTS. On an assisted dip or pull-up machine the number you
    log is the help, so less is better. Rather than teach every screen to
@@ -1789,11 +2306,15 @@ function setsFor(ex){ return isDeload(S.week)?Math.max(1,Math.round(ex.sets*0.6)
 function rpeFor(ex){ return isDeload(S.week)?6:ex.rpe; }
 
 function repRange(reps){
-  const m=String(reps).match(/(\d+)\s*[-to]*\s*(\d+)?/);
+  const t=String(reps);
+  /* a pyramid like 10/6/4: heavier each set, the target is the smallest number */
+  if(/^\s*\d+(\s*\/\s*\d+)+\s*$/.test(t)){ const lo=Math.min.apply(null,t.split('/').map(Number)); return {low:lo,high:lo,pyr:true}; }
+  const m=t.match(/(\d+)\s*[-to]*\s*(\d+)?/);
   return m?{low:+m[1],high:m[2]?+m[2]:+m[1]}:null;
 }
 function increment(wt,ex){
   const w=parseFloat(wt)||0;
+  if(ex&&ex.inc) return isKg()?(ex.inc>=10?5:2.5)*LB:ex.inc;   /* a program's own jump, in lb */
   if(isKg()){ const k=w/LB; const st=ex.bar?(k>=100?5:2.5):(k>=90?5:(k>=27?2.5:1.25)); return st*LB; }
   if(ex.bar) return w>=225?10:5;
   if(w>=200) return 10;
@@ -1912,7 +2433,7 @@ function readoutCore(dayId, ex, week){
     action:backOff};
 
   /* 3. RPE says the load was already past what the week calls for */
-  if(rpe && (rpe>=10 || rpe>=tgtRpe+2)) return {tone:'hold', last:p,
+  if(rpe && ((rpe>=10&&tgtRpe<10) || rpe>=tgtRpe+2)) return {tone:'hold', last:p,
     head:'Same weight. Make it easier.',
     why:'You logged RPE '+rpe+' against a target of '+tgtRpe+'. That was heavier than this week asks for. Repeat the load and aim for the same reps at a lower effort.',
     action:hold};
@@ -1924,6 +2445,10 @@ function readoutCore(dayId, ex, week){
     action:hold};
 
   /* 5. earned the jump */
+  if(allTop && rng.pyr && (!rpe || rpe<=tgtRpe)) return {tone:'up', last:p,
+    head:'Add weight.',
+    why:'You finished the '+ex.reps+' pyramid'+(rpe?' at RPE '+rpe:'')+'. Go up '+fmtInc(inc)+' on the heavy set and build the lighter sets from there.',
+    action:loadUp};
   if(allTop && (!rpe || rpe<=tgtRpe)){
     const big = rpe && rpe<=tgtRpe-1;
     return {tone:'up', last:p,
@@ -2310,7 +2835,7 @@ function countLine(ex,d){
   return '<div class="count">LIFT <b>'+pad2(S.idx+1)+'</b> OF '+pad2(d.exercises.length)+
     '<span class="sep">/</span>'+esc(d.tab).toUpperCase()+
     (g[1]>g[0]?'<span class="sep">/</span><em class="ss">SUPERSET '+(S.idx-g[0]+1)+' OF '+(g[1]-g[0]+1)+'</em>':'')+
-    '<span class="sep">/</span><em>'+setsFor(ex)+'×'+esc(ex.reps)+(kindOf(ex)==='time'?'s':'')+'</em>'+
+    '<span class="sep">/</span><em>'+setsFor(ex)+'×'+esc(ex.reps)+(ex.amrap==='last'?'+':'')+(kindOf(ex)==='time'?'s':'')+'</em>'+
     '<span class="sep">/</span>RPE <em>'+rpeFor(ex)+'</em>'+
     '<span class="sep">/</span><em>'+esc(ex.rest)+'</em>'+
     (ex.tempo?'<span class="tempo">'+esc(ex.tempo)+'</span>':'')+'</div>';
@@ -2332,7 +2857,7 @@ function renderLift(dir){
   if(!dayObj().exercises.length){ renderEmptyDay(); return; }
   const ex=lift(), d=dayObj(), main=$('main');
   const e=entry(S.week,S.day,ex.id,true);
-  ensureSets(e,setsFor(ex));
+  ensureSets(e,setsFor(ex),ex);
   const prev=prevEntry(S.day,ex.id,S.week);
   const rd=readout(S.day,ex,S.week);
   const pb=isPB(S.day,ex.id,S.week);
@@ -3131,39 +3656,62 @@ function renderProgram(){
   fitAll(); watchTitle(); wireProgram();
 }
 
+/* the credit line on a plan card: who it is based on, or whose it is */
+const planBy=p=>p&&p.by?'Based on '+p.by:((p&&p.owner)||'');
+/* a plan is yours once you have picked it, built it or copied it. The
+   other built-in plans sit below it, ready to start.                   */
+const planMine=id=>id===S.pid||isCustom(id)||!!(S.programs&&S.programs[id])||!!(PRESETS[id]&&PRESETS[id].onlyFor);
+const setsTxt=x=>x.sets+'×'+x.reps+(x.amrap==='last'?'+':'')+(kindOf(x)==='time'?'s':'');
+const dayNote=d=>{ const t=String(d.title||''), i=t.indexOf(' / ');
+  return i>=0?t.slice(i+3):(t.toLowerCase()===String(d.tab||'').toLowerCase()?'':t); };
+/* Preview: every day and lift, without switching */
+function planPeek(pr){
+  return '<div class="plan-days">'+pr.days.map(d=>'<div class="pd"><div class="pd-t">'+esc(d.tab)+
+    (dayNote(d)?'<span> / '+esc(dayNote(d))+'</span>':'')+'</div>'+
+    (d.exercises.length?d.exercises.map(x=>'<div class="pd-l"><span>'+esc(x.name)+'</span><em>'+esc(setsTxt(x))+'</em></div>').join('')
+      :'<div class="pd-l"><span>No lifts yet</span></div>')+
+    '</div>').join('')+'</div>';
+}
+function planCard(id,nextId){
+  const pr=S.programs[id]||PRESETS[id], meta=PRESETS[id]||pr, on=(id===S.pid), mine=isCustom(id), had=planMine(id);
+  let sets=0;
+  const L=S.logs[id]||{};
+  Object.keys(L).forEach(w=>Object.keys(L[w]||{}).forEach(d=>
+    Object.keys(L[w][d]||{}).forEach(x=>{ sets+=doneSets(L[w][d][x]).length; })));
+  return '<div class="plan'+(on?' on':'')+'">'+
+    '<div class="plan-top">'+
+      '<div><div class="plan-own">'+esc(mine?'Your plan':planBy(meta))+'</div>'+
+        '<div class="plan-name">'+esc(meta.name)+'</div></div>'+
+      (on?'<span class="plan-live">In use</span>':id===nextId?'<span class="plan-next">Up next</span>':'')+
+    '</div>'+
+    (meta.tag?'<div class="plan-tag">'+esc(meta.tag)+'</div>':'')+
+    ((!mine&&S.programs[id]&&S.programs[id].edited)?'<div class="plan-edit">Edited by you</div>':'')+
+    '<div class="plan-meta">'+pr.days.length+' day'+(pr.days.length===1?'':'s')+' · '+
+      pr.days.reduce((a,d)=>a+d.exercises.length,0)+' lifts'+
+      (had?' · '+(sets?sets+' sets logged':'nothing logged yet'):'')+'</div>'+
+    (on?'<div class="plan-after"><span class="lbl">When it ends</span><button class="chip" data-pact="after">'+
+          esc(nextId?'Then '+planName(nextId):'Run it again')+'</button></div>':'')+
+    '<div class="plan-acts">'+
+      (on?'':'<button class="chip on" data-plan="'+id+'">'+(had?'Switch to this':'Start this')+'</button>')+
+      (on?'':'<button class="chip" data-pact="peek" data-id="'+id+'" aria-expanded="false">Preview</button>')+
+      '<button class="chip" data-pact="copy" data-id="'+id+'">Copy</button>'+
+      (mine?'<button class="chip warn" data-pact="del" data-id="'+id+'">Delete</button>':'')+
+    '</div>'+
+  '</div>';
+}
+const PROS_NOTE='Built from what each of them shares for free: videos, interviews and write-ups of their training. Not their official programs.';
 function planHTML(){
-  const nextId=afterPlan(S.pid);
-  const cards=planIds().map(id=>{
-    const pr=S.programs[id]||PRESETS[id], meta=PRESETS[id]||pr, on=(id===S.pid), mine=isCustom(id);
-    let sets=0;
-    const L=S.logs[id]||{};
-    Object.keys(L).forEach(w=>Object.keys(L[w]||{}).forEach(d=>
-      Object.keys(L[w][d]||{}).forEach(x=>{ sets+=doneSets(L[w][d][x]).length; })));
-    return '<div class="plan'+(on?' on':'')+'">'+
-      '<div class="plan-top">'+
-        '<div><div class="plan-own">'+esc(mine?'Your plan':(meta.owner||''))+'</div>'+
-          '<div class="plan-name">'+esc(meta.name)+'</div></div>'+
-        (on?'<span class="plan-live">In use</span>':id===nextId?'<span class="plan-next">Up next</span>':'')+
-      '</div>'+
-      (meta.tag?'<div class="plan-tag">'+esc(meta.tag)+'</div>':'')+
-      ((!mine&&S.programs[id]&&S.programs[id].edited)?'<div class="plan-edit">Edited by you</div>':'')+
-      '<div class="plan-meta">'+pr.days.length+' day'+(pr.days.length===1?'':'s')+' · '+
-        pr.days.reduce((a,d)=>a+d.exercises.length,0)+' lifts · '+
-        (sets?sets+' sets logged':'nothing logged yet')+'</div>'+
-      (on?'<div class="plan-after"><span class="lbl">When it ends</span><button class="chip" data-pact="after">'+
-            esc(nextId?'Then '+planName(nextId):'Run it again')+'</button></div>':'')+
-      '<div class="plan-acts">'+
-        (on?'':'<button class="chip on" data-plan="'+id+'">Switch to this</button>')+
-        '<button class="chip" data-pact="copy" data-id="'+id+'">Copy</button>'+
-        (mine?'<button class="chip warn" data-pact="del" data-id="'+id+'">Delete</button>':'')+
-      '</div>'+
-    '</div>';
-  }).join('');
+  const nextId=afterPlan(S.pid), ids=planIds();
+  const mine=ids.filter(planMine).sort((a,b)=>(b===S.pid)-(a===S.pid));
+  const orig=ids.filter(id=>!planMine(id)&&!PRESETS[id].by), pros=ids.filter(id=>!planMine(id)&&!!PRESETS[id].by);
   return '<p style="color:var(--dim);font-size:calc(14.5px*var(--ts));line-height:1.55;margin:0 0 18px">'+
     'Switching changes the days, the lifts and the guide. Each plan keeps its own log, so nothing you switch away from is lost, '+
-    'and a lift you have done anywhere starts from your numbers.</p>'+cards+
+    'and a lift you have done anywhere starts from your numbers.</p>'+
+    '<div class="plan-sec">Your plans</div>'+mine.map(id=>planCard(id,nextId)).join('')+
     '<button class="plan plan-new" data-pact="new"><span class="plan-own">Build your own</span>'+
       '<span class="plan-name">New plan</span><span class="plan-meta">Name it, pick the days, add lifts from the library.</span></button>'+
+    (orig.length?'<div class="plan-sec">Originals</div>'+orig.map(id=>planCard(id,nextId)).join(''):'')+
+    (pros.length?'<div class="plan-sec">From the pros</div><p class="plan-sec-p">'+PROS_NOTE+'</p>'+pros.map(id=>planCard(id,nextId)).join(''):'')+
     '<div style="height:30px"></div>';
 }
 
@@ -3214,7 +3762,7 @@ function makePlan(name,n){
 }
 function copyPlan(src,name){
   const id=newPlanId(), P=clone(S.programs[src]||PRESETS[src]);
-  ['onlyFor','version','stale','edited','guide','owner'].forEach(k=>delete P[k]);
+  ['onlyFor','version','stale','edited','guide','owner','by'].forEach(k=>delete P[k]);
   P.id=id; P.name=name; P.custom=true; P.tag=P.tag||''; P.from=src;
   S.programs[id]=P; S.logs[id]={};
   return id;
@@ -3440,6 +3988,15 @@ function wireProgram(){
   document.querySelectorAll('[data-pact]').forEach(b=>{
     b.onclick=()=>{
       const act=b.dataset.pact, id=b.dataset.id;
+      if(act==='peek'){
+        const card=b.closest('.plan'), open=!card.classList.contains('peek');
+        card.classList.toggle('peek',open); b.setAttribute('aria-expanded',String(open)); b.textContent=open?'Hide':'Preview';
+        const box=card.querySelector('.plan-days');
+        if(open&&!box) card.insertAdjacentHTML('beforeend',planPeek(S.programs[id]||PRESETS[id]));
+        if(!open&&box) box.remove();
+        buzz(6); if(open) track('plan_preview',{plan:planKey(id)});
+        return;
+      }
       if(act==='new'){
         planForm({title:'New plan', body:'Name it and pick how many days. You add the lifts next.', name:'', days:3, yes:'Create plan', fallback:'My plan'}).then(v=>{
           if(!v) return;
@@ -4480,21 +5037,27 @@ function showChooser(){
     '<div class="gate-ring"></div>'+
     '<div class="lbl">'+esc(APP_EYEBROW)+'</div>'+
     '<h1 class="display" style="margin:12px 0 0">Pick&nbsp;one</h1>'+
-    '<p class="gate-lede">Twelve weeks either way. You can switch later in Program, and each plan keeps its own log.</p>'+
+    '<p class="gate-lede">Every plan runs in twelve-week blocks. You can switch later in Program, and each plan keeps its own log.</p>'+
     '<div class="gate-units"><span class="lbl">Weights in</span><div class="segsm" id="gUnit">'+
       '<button data-u="lb" aria-pressed="'+(!isKg())+'">lb</button><button data-u="kg" aria-pressed="'+isKg()+'">kg</button></div></div>'+
-    Object.keys(PRESETS).filter(canSee).map(function(id){
-      var pr=PRESETS[id];
-      return '<button class="pick" data-pick="'+id+'">'+
-        '<div class="plan-own">'+esc(pr.owner)+'</div>'+
-        '<div class="plan-name">'+esc(pr.name)+'</div>'+
-        '<div class="plan-tag">'+esc(pr.tag)+'</div>'+
-        '<div class="plan-meta">'+pr.days.length+' days · '+
-          pr.days.reduce(function(a,d){return a+d.exercises.length;},0)+' lifts</div>'+
-      '</button>';
-    }).join('')+
-    '<button class="pick pick-own" data-own="1"><div class="plan-own">Build your own</div><div class="plan-name">New plan</div>'+
-      '<div class="plan-meta">Name it, pick the days, add lifts from the library.</div></button>'+
+    (function(){
+      var ids=Object.keys(PRESETS).filter(canSee);
+      var card=function(id){
+        var pr=PRESETS[id];
+        return '<button class="pick" data-pick="'+id+'">'+
+          '<div class="plan-own">'+esc(planBy(pr))+'</div>'+
+          '<div class="plan-name">'+esc(pr.name)+'</div>'+
+          '<div class="plan-tag">'+esc(pr.tag)+'</div>'+
+          '<div class="plan-meta">'+pr.days.length+' days · '+
+            pr.days.reduce(function(a,d){return a+d.exercises.length;},0)+' lifts</div>'+
+        '</button>';
+      };
+      var orig=ids.filter(function(id){ return !PRESETS[id].by; }), pros=ids.filter(function(id){ return !!PRESETS[id].by; });
+      return '<div class="plan-sec">Originals</div>'+orig.map(card).join('')+
+        '<button class="pick pick-own" data-own="1"><div class="plan-own">Build your own</div><div class="plan-name">New plan</div>'+
+          '<div class="plan-meta">Name it, pick the days, add lifts from the library.</div></button>'+
+        (pros.length?'<div class="plan-sec">From the pros</div><p class="plan-sec-p">'+PROS_NOTE+'</p>'+pros.map(card).join(''):'');
+    })()+
     '</div>';
   g.querySelectorAll('#gUnit button').forEach(function(b){
     b.onclick=function(){ S.unit=b.dataset.u; buzz(8); save();
