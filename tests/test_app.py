@@ -425,6 +425,72 @@ def main():
         check(not errors, 'no JS errors (plans, chaining, first run): %s' % errors[:3])
         ctx.close()
 
+        # ---------- lock-screen alerts, usage stats, crash reports ----------
+        SPY = """(()=>{ window.__sent=[]; const of=window.fetch;
+            window.fetch=(u,o)=>{ const s=String(u);
+              if(/posthog|sentry|rest-alert/.test(s)){ window.__sent.push({u:s,b:(o&&o.body)||''}); return Promise.resolve(new Response('{"ok":true}',{status:200})); }
+              return of(u,o); };
+            let sub=null;
+            const pm={ getSubscription:async()=>sub, subscribe:async(o)=>{ window.__subOpts=o;
+              sub={endpoint:'https://push.example/abc', toJSON(){ return {endpoint:'https://push.example/abc',keys:{p256dh:'BPtest',auth:'authtest'}}; }, unsubscribe:async()=>{ sub=null; return true; }};
+              return sub; } };
+            Object.defineProperty(ServiceWorkerRegistration.prototype,'pushManager',{configurable:true,get(){ return pm; }});
+            Notification.requestPermission=async()=>'granted'; })()"""
+        RA = "window.__sent.filter(x=>x.u.includes('rest-alert')).map(x=>JSON.parse(x.b))"
+        ctx, pg, errors, _ = new_page(b)
+        pg.goto(url); pg.wait_for_timeout(900)
+        J = pg.evaluate
+        J(SPY)
+        J("track('should_not_send'); flushTrack(); setTimeout(()=>{ throw new Error('quiet boom') },0);"); pg.wait_for_timeout(400)
+        check(J("window.__sent.filter(x=>/posthog|sentry/.test(x.u)).length")==0, 'the test link sends no usage stats or crash reports unless asked to')
+        # alerts
+        J("S.tab='program'; S.progTab='data'; save(); renderAll();"); pg.wait_for_timeout(300)
+        check('Lock-screen alerts' in J("document.querySelector('.view').textContent"), 'Data has the lock-screen alerts switch')
+        J("document.querySelector('#segAlert [data-a=\"1\"]').click()"); pg.wait_for_timeout(700)
+        check(J("Store.get(RA_KEY)==='1' && window.__subOpts.userVisibleOnly===true && window.__subOpts.applicationServerKey.length===65"), 'turning alerts on subscribes this phone with the app key')
+        J("stopTimer(); window.__sent.length=0; startTimer(90,'Barbell Bench Press')"); pg.wait_for_timeout(500)
+        ra = J(RA)
+        ok = len(ra)==1 and ra[0]['action']=='schedule' and abs(ra[0]['at']-J("Date.now()")-90000)<4000 and ra[0]['sub']['endpoint']=='https://push.example/abc' and ra[0]['body']=='Barbell Bench Press' and len(ra[0]['device'])==24
+        check(ok, 'starting the rest clock books the alert for when it ends: %s' % (ra[:1],))
+        J("window.__sent.length=0; plusTimer()"); pg.wait_for_timeout(400)
+        ra2 = J(RA)
+        check(len(ra2)==1 and ra2[0]['action']=='schedule' and 25000<ra2[0]['at']-ra[0]['at']<35000, '+30 moves the alert')
+        J("window.__sent.length=0; stopTimer()"); pg.wait_for_timeout(400)
+        check([x['action'] for x in J(RA)]==['cancel'], 'stopping the clock cancels the alert')
+        J("window.__sent.length=0; startTimer(3,'Row')"); pg.wait_for_timeout(1600)
+        check([x['action'] for x in J(RA)]==['schedule','cancel'], 'watching the app when the clock ends calls the push off (the chime does it)')
+        J("stopTimer(); S.tab='program'; S.progTab='data'; save(); renderAll();"); pg.wait_for_timeout(300)
+        J("document.querySelector('#segAlert [data-a=\"0\"]').click()"); pg.wait_for_timeout(500)
+        J("window.__sent.length=0; startTimer(90,'Bench')"); pg.wait_for_timeout(400)
+        check(J("Store.get(RA_KEY)")=='0' and not J(RA), 'with alerts off, nothing is booked')
+        J("stopTimer()")
+        check(not [e for e in errors if 'quiet boom' not in e], 'no JS errors (alerts): %s' % errors[:3])
+        ctx.close()
+        # usage stats and crash reports, opted in on the test link
+        ctx, pg, errors, _ = new_page(b)
+        pg.goto(url + '?track=1'); pg.wait_for_timeout(900)
+        J = pg.evaluate
+        J(SPY)
+        J("track('test_event',{a:1}); flushTrack();"); pg.wait_for_timeout(300)
+        ph = J("window.__sent.filter(x=>x.u.includes('posthog')).map(x=>({u:x.u,b:JSON.parse(x.b)}))")
+        ev = ph[0]['b']['batch'][-1] if ph else {}
+        check(bool(ph) and ph[0]['u'].endswith('/batch/') and ph[0]['b']['api_key'].startswith('phc_') and ev.get('event')=='test_event'
+              and ev['properties']['env']=='staging' and ev['properties']['distinct_id'], 'usage events go to PostHog in batches, tagged staging')
+        J("window.__sent.length=0; S.tab='train'; S.day=days()[2].id; S.idx=0; save(); renderAll();"); pg.wait_for_timeout(300)
+        J("fillRow(nextOpenRow(-1),135,8,true); stopTimer(); flushTrack();"); pg.wait_for_timeout(300)
+        body = J("window.__sent.filter(x=>x.u.includes('posthog')).map(x=>x.b).join(' ')")
+        check('"set_logged"' in body and '135' not in body and '@' not in body, 'a logged set is counted without its numbers or any email')
+        J("window.__sent.length=0; setTimeout(()=>{ throw new Error('boom test') },0);"); pg.wait_for_timeout(500)
+        sn = J("window.__sent.filter(x=>x.u.includes('sentry')).map(x=>({u:x.u,b:x.b}))")
+        check(bool(sn) and 'sentry_key=' in sn[0]['u'] and 'boom test' in sn[0]['b'] and '"environment":"staging"' in sn[0]['b'] and '"release":"receipts@' in sn[0]['b'],
+              'a crash goes to Sentry with the release and where it happened')
+        J("S.tab='program'; S.progTab='data'; save(); renderAll();"); pg.wait_for_timeout(300)
+        J("document.querySelector('#segStats [data-s=\"0\"]').click()"); pg.wait_for_timeout(300)
+        J("window.__sent.length=0; track('after_off'); flushTrack(); setTimeout(()=>{ throw new Error('boom two') },0);"); pg.wait_for_timeout(500)
+        check(J("S.stats")==0 and J("window.__sent.filter(x=>/posthog|sentry/.test(x.u)).length")==0, 'turning usage stats off stops both')
+        check(not [e for e in errors if 'boom' not in e], 'no JS errors (stats): %s' % errors[:3])
+        ctx.close()
+
         # ---------- personal plan stays account-only ----------
         ctx, pg, errors, _ = new_page(b)
         pg.goto(url); pg.wait_for_timeout(600)

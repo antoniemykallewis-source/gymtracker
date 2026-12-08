@@ -1528,6 +1528,84 @@ const save=()=>{
 };
 
 const $=id=>document.getElementById(id);
+
+/* ==================== USAGE STATS + CRASH REPORTS ====================
+   Two small senders instead of two SDKs. PostHog gets named events in
+   batches; Sentry gets uncaught errors. Both are off on the test link
+   unless it was opened with ?track=1 (then tagged env=staging), and off
+   for anyone who turns them off under Data. Never sent: weights, reps,
+   notes, anything you named yourself, your email.                      */
+const APP_BUILD='2026.12.08';
+const PH_KEY='phc_zeyh5QfWJauhvgfgAK2Bf7v9sajdFGpRZVag4rx7ocJE', PH_HOST='https://us.i.posthog.com';
+const SENTRY_DSN='https://f2ac707e99219b2fe33ef453de66558c@o4512567409508352.ingest.us.sentry.io/4512567412129792';
+const TRACK_TEST=(()=>{ try{ if(/[?&]track=1\b/.test(location.search)) sessionStorage.setItem('rcpt-track','1'); return sessionStorage.getItem('rcpt-track')==='1'; }catch(e){ return false; } })();
+const trackOn=()=>(!STAGE||TRACK_TEST)&&S.stats!==0;
+const isStandalone=()=>!!((window.matchMedia&&matchMedia('(display-mode: standalone)').matches)||navigator.standalone===true);
+function rid(n){ const a=new Uint8Array(n); (window.crypto||{}).getRandomValues?crypto.getRandomValues(a):a.forEach((_,i)=>a[i]=Math.random()*256|0);
+  return Array.from(a,b=>'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_'[b&63]).join(''); }
+function anonId(){ let d=Store.get(KEY+'-anon'); if(!d){ d=rid(22); Store.set(KEY+'-anon',d); } return d; }
+function userId(){ try{ return (sess&&sess.user&&sess.user.id)||null; }catch(e){ return null; } }
+const distinctId=()=>userId()||anonId();
+const planKey=id=>{ try{ return isCustom(id)?'custom':(id||''); }catch(e){ return ''; } };
+function baseProps(){
+  const ua=navigator.userAgent||'';
+  return {distinct_id:distinctId(), $process_person_profile:!!userId(), app:'receipts', env:STAGE?'staging':'live', build:APP_BUILD,
+    $os:/iPhone|iPad|iPod/.test(ua)?'iOS':/Android/.test(ua)?'Android':/Mac/.test(ua)?'Mac OS X':/Windows/.test(ua)?'Windows':'Other',
+    $device_type:Math.min(screen.width,screen.height)<600?'Mobile':'Desktop', $screen_width:screen.width,
+    standalone:isStandalone(), unit:S.unit||'lb', plan:planKey(S.pid), tab:S.tab, week:S.week};
+}
+let PHQ=[], PHT=null;
+function track(event,props){
+  try{
+    if(!trackOn()) return;
+    PHQ.push({event:event, properties:Object.assign(baseProps(),props||{}), timestamp:new Date().toISOString()});
+    clearTimeout(PHT); PHT=setTimeout(flushTrack,PHQ.length>=20?0:4000);
+  }catch(e){}
+}
+function flushTrack(){
+  clearTimeout(PHT);
+  if(!PHQ.length) return;
+  if(!trackOn()){ PHQ.length=0; return; }
+  const batch=PHQ.splice(0,50);
+  try{ fetch(PH_HOST+'/batch/',{method:'POST',keepalive:true,headers:{'Content-Type':'application/json'},
+    body:JSON.stringify({api_key:PH_KEY,batch:batch})}).catch(()=>{}); }catch(e){}
+}
+/* once someone signs in, their anonymous events join their account */
+function identifyOnce(){
+  const u=userId(); if(!u||!trackOn()||Store.get(KEY+'-idf')===u) return;
+  Store.set(KEY+'-idf',u);
+  track('$identify',{distinct_id:u,$anon_distinct_id:anonId(),$process_person_profile:true});
+}
+document.addEventListener('visibilitychange',()=>{ if(document.visibilityState==='hidden') flushTrack(); });
+
+const SN=(()=>{ const m=SENTRY_DSN.match(/^https:\/\/([^@]+)@([^/]+)\/(\d+)$/); return m?{key:m[1],host:m[2],pid:m[3]}:null; })();
+let SN_N=0;
+function stackFrames(st){
+  return String(st||'').split('\n').map(l=>{
+    const m=l.match(/at (?:(.+?) \()?(.+?):(\d+):(\d+)\)?\s*$/)||l.match(/^(.*?)@(.+?):(\d+):(\d+)\s*$/);
+    if(!m) return null;
+    const f=m[2].replace(location.origin,'');
+    return {function:(m[1]||'?').trim()||'?', filename:f, lineno:+m[3], colno:+m[4], in_app:m[2].indexOf(location.origin)===0};
+  }).filter(Boolean).reverse().slice(-40);
+}
+function reportError(err,extra){
+  try{
+    if(!trackOn()||!SN||SN_N>=10) return; SN_N++;
+    const e=err instanceof Error?err:new Error(String((err&&err.message)||err||'error'));
+    const id=Array.from(crypto.getRandomValues(new Uint8Array(16)),b=>b.toString(16).padStart(2,'0')).join('');
+    const frames=stackFrames(e.stack);
+    const ev={event_id:id, timestamp:Date.now()/1000, platform:'javascript', level:'error',
+      release:'receipts@'+APP_BUILD, environment:STAGE?'staging':'live',
+      exception:{values:[Object.assign({type:e.name||'Error', value:String(e.message||'').slice(0,500)},frames.length?{stacktrace:{frames:frames}}:{})]},
+      tags:{tab:S.tab, plan:planKey(S.pid), unit:S.unit||'lb', standalone:String(isStandalone())},
+      user:{id:distinctId()}, request:{url:location.origin+location.pathname, headers:{'User-Agent':navigator.userAgent}}, extra:extra||{}};
+    const env=JSON.stringify({event_id:id,sent_at:new Date().toISOString()})+'\n'+JSON.stringify({type:'event'})+'\n'+JSON.stringify(ev)+'\n';
+    fetch('https://'+SN.host+'/api/'+SN.pid+'/envelope/?sentry_version=7&sentry_key='+SN.key+'&sentry_client=receipts%2F'+APP_BUILD,
+      {method:'POST',keepalive:true,headers:{'Content-Type':'text/plain;charset=UTF-8'},body:env}).catch(()=>{});
+  }catch(_){}
+}
+window.addEventListener('error',e=>reportError(e.error||e.message,{src:String(e.filename||'').replace(location.origin,''),line:e.lineno}));
+window.addEventListener('unhandledrejection',e=>reportError(e.reason||'unhandled rejection'));
 const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const clone=o=>JSON.parse(JSON.stringify(o));
 const r1=n=>Math.round(n*10)/10;
@@ -2132,6 +2210,7 @@ function renderTabs(){
 $('tabs').addEventListener('click',e=>{
   const b=e.target.closest('[data-tab]'); if(!b||b.dataset.tab===S.tab) return;
   closePad(); S.tab=b.dataset.tab; buzz(10); save(); renderAll(); if(S.tab==='train') liftTop(); else scrollTop();
+  track('tab_view',{tab:S.tab});
 });
 
 /* ========================== RUNNER ===========================
@@ -2377,7 +2456,7 @@ function renderLift(dir){
       sk.textContent=s.k?s.k.toUpperCase():pad2(workNo(i));
       sk.className='setno'+(s.k?' sk-'+s.k:'');
       sk.setAttribute('aria-label','Set '+workNo(i)+', '+SK_NAME[s.k||'']+'. Tap to change the set type');
-      toast('Set '+pad2(workNo(i))+' · '+SK_NAME[s.k||'']);
+      toast('Set '+pad2(workNo(i))+' · '+SK_NAME[s.k||'']); track('set_type',{type:s.k==='f'?'failure':s.k==='d'?'drop':'normal'});
       return;
     }
     const g=ev.target.closest('[data-ghost]');
@@ -2506,6 +2585,7 @@ function commitRow(i,advance){
   }
   const wasPB=isPB(S.day,CUR.ex.id,S.week);
   delete s.p; e.t=Date.now(); if(!e.d) e.d=localDate(e.t); save();
+  track('set_logged',{kind:kindOf(CUR.ex),type:isWarm(s)?'warm':(s.k==='f'?'failure':s.k==='d'?'drop':'normal'),lib:CUR.ex.lib||'own',superset:ssRange(S.idx)[1]>ssRange(S.idx)[0]});
   if(CUR.rowWasDone) CUR.rowWasDone[i]=true;
   const row=rowEl(i);
   if(row){ row.classList.remove('pend'); row.classList.add('done'); }
@@ -2515,7 +2595,7 @@ function commitRow(i,advance){
   if(!wasPB && isPB(S.day,CUR.ex.id,S.week)){
     const ck=row?row.querySelector('.ck'):null;
     if(ck){ const r=ck.getBoundingClientRect(); burstAt(r.left+r.width/2,r.top+r.height/2); }
-    toast('Best yet on '+CUR.ex.name,true);
+    toast('Best yet on '+CUR.ex.name,true); track('best_yet',{lib:CUR.ex.lib||'own'});
   }
   const auto=S.timerMode==='auto';
   const ss=advance!==false?ssAfterLog(S.idx):{go:null,rest:true};
@@ -3150,7 +3230,7 @@ function askChain(next){
   const from=planName(S.pid), to=planName(next);
   return ask({title:'Start '+to+'?', body:from+' is saved in Weeks. '+to+' starts at week 1, and every lift the two share picks up from your numbers.', yes:'Start '+to}).then(ok=>{
     if(!ok) return false;
-    stopTimer(); chainTo(next); renderAll(); scrollTop(); toast(to+' · week 01'); return true;
+    stopTimer(); const fromKey=planKey(S.pid); chainTo(next); renderAll(); scrollTop(); toast(to+' · week 01'); track('plan_chained',{from:fromKey,to:planKey(next)}); return true;
   });
 }
 
@@ -3220,6 +3300,12 @@ function dataHTML(){
       '<button data-t="auto" aria-pressed="'+(S.timerMode==='auto')+'">Auto</button>'+
       '<button data-t="manual" aria-pressed="'+(S.timerMode==='manual')+'">Tap</button>'+
       '<button data-t="off" aria-pressed="'+(S.timerMode==='off')+'">Off</button></div></div>'+
+    '<div class="srow"><div class="lab"><b>Lock-screen alerts</b><i>'+(raCan()
+      ? 'A ping when the rest clock runs out, even with your phone locked. Works with the rest timer on.'
+      : 'Add Receipts to your Home Screen first (Share, then Add to Home Screen, on iOS 16.4 or newer), open it from there, then turn this on.')+'</i></div>'+
+      '<div class="segsm" id="segAlert">'+
+      '<button data-a="1" aria-pressed="'+raOn()+'">On</button>'+
+      '<button data-a="0" aria-pressed="'+(!raOn())+'">Off</button></div></div>'+
     '<div class="srow"><div class="lab"><b>Bodyweight</b><i>Scores assisted lifts as bodyweight minus what is on the stack.</i></div>'+
       '<input class="bwin" id="bwIn" inputmode="decimal" autocomplete="off" placeholder="—" value="'+(+S.bw>0?fmtW(S.bw):'')+'" aria-label="Bodyweight in '+(isKg()?'kilograms':'pounds')+'"></div>'+
     '<div class="srow"><div class="lab"><b>Sound and buzz</b><i>'+feedback+'</i></div>'+
@@ -3230,6 +3316,10 @@ function dataHTML(){
     '<div class="segsm" id="segUnit">'+
       '<button data-u="lb" aria-pressed="'+(!isKg())+'">lb</button>'+
       '<button data-u="kg" aria-pressed="'+isKg()+'">kg</button></div></div>'+
+    '<div class="srow"><div class="lab"><b>Usage stats and crash reports</b><i>Anonymous: which screens and buttons get used, and anything that breaks. Never your numbers, your notes or your email.</i></div>'+
+    '<div class="segsm" id="segStats">'+
+      '<button data-s="1" aria-pressed="'+(S.stats!==0)+'">On</button>'+
+      '<button data-s="0" aria-pressed="'+(S.stats===0)+'">Off</button></div></div>'+
     '<div class="lbl" style="margin:26px 0 4px">Your data</div>'+
     '<button class="act" id="actSummary">Show this day\'s summary</button>'+
     '<button class="act" id="actCycle">Start a new cycle</button>'+
@@ -3334,7 +3424,7 @@ function wireProgram(){
     b.onclick=()=>{
       switchPlan(b.dataset.plan);
       buzz(14); save(); renderAll(); window.scrollTo({top:0});
-      toast('Now on '+preset().name);
+      toast('Now on '+preset().name); track('plan_switched',{to:planKey(S.pid)});
     };
   });
   document.querySelectorAll('[data-seg]').forEach(b=>{
@@ -3348,7 +3438,7 @@ function wireProgram(){
           if(!v) return;
           const nid=makePlan(v.name,v.days); switchPlan(nid);
           S.tab='program'; S.progTab='edit'; S.editDay=days()[0].id; save(); renderAll(); scrollTop();
-          toast(v.name+' · now add lifts');
+          toast(v.name+' · now add lifts'); track('plan_created',{days:v.days});
         });
       }
       if(act==='copy'){
@@ -3357,14 +3447,14 @@ function wireProgram(){
           if(!v) return;
           const nid=copyPlan(id,v.name); switchPlan(nid);
           S.tab='program'; S.progTab='edit'; S.editDay=days()[0].id; save(); renderAll(); scrollTop();
-          toast(v.name+' · yours to change');
+          toast(v.name+' · yours to change'); track('plan_copied',{from:planKey(id)});
         });
       }
       if(act==='del'){
         const nm=planName(id);
         ask({title:'Delete '+nm+'?', body:'The plan and its log go for good. Export a backup under Data first if you want to keep the numbers.', yes:'Delete plan', danger:true}).then(ok=>{
           if(!ok) return;
-          deletePlan(id); save(); renderAll(); toast(nm+' deleted');
+          deletePlan(id); save(); renderAll(); toast(nm+' deleted'); track('plan_deleted');
         });
       }
       if(act==='after'){
@@ -3374,7 +3464,7 @@ function wireProgram(){
           if(!v) return;
           S.after=S.after||{};
           if(v==='__repeat') delete S.after[S.pid]; else S.after[S.pid]=v;
-          buzz(10); save(); renderProgram(); toast(v==='__repeat'?'Runs again when it ends':'Then '+planName(v));
+          buzz(10); save(); renderProgram(); toast(v==='__repeat'?'Runs again when it ends':'Then '+planName(v)); track('plan_next_set',{next:v==='__repeat'?'repeat':planKey(v)});
         });
       }
     };
@@ -3432,7 +3522,7 @@ function wireProgram(){
           if(L.custom){ const m=libMatch(x.name); if(m) x.lib=m; }
           else { x.lib=L.id; if(L.eq==='bb') x.bar=45; if(L.kind==='assist') x.assist=true; if(L.kind==='bw'||L.kind==='time') x.kind=L.kind; }
           d.exercises.push(x);
-          prog().edited=true; buzz(12); save(); renderProgram(); toast(x.name+' added');
+          prog().edited=true; buzz(12); save(); renderProgram(); toast(x.name+' added'); track('lift_added',{lib:x.lib||'own',kind:kindOf(x)});
         });
         return;
       }
@@ -3465,6 +3555,7 @@ function wireProgram(){
           if(v==='time'){ const r=repRange(x.reps); if(r&&r.high<=20) x.reps='30-60'; }
           if((v==='assist'||v==='bw')&&!(+S.bw>0)) toast('Add your bodyweight under Data to score it');
           else toast(x.name+' · '+KIND_NAME[v]);
+          track('kind_changed',{kind:v});
           prog().edited=true; buzz(10); save(); renderProgram();
         });
         return;
@@ -3472,7 +3563,7 @@ function wireProgram(){
       if(act==='ss'){
         const x=d.exercises[idx], nx=d.exercises[idx+1]; if(!nx) return;
         x.ss=!x.ss; if(!x.ss) delete x.ss;
-        toast(x.ss?'Superset with '+nx.name:'Superset off');
+        toast(x.ss?'Superset with '+nx.name:'Superset off'); track('superset',{on:!!x.ss});
       }
       if(act==='main') d.exercises[idx].main=!d.exercises[idx].main;
       if(act==='assist'){
@@ -3505,7 +3596,20 @@ function wireProgram(){
     const bw=$('bwIn');
     if(bw){ bw.oninput=()=>{ const v=parseFloat(bw.value); S.bw=(v>0)?fromU(v):null; save(); }; bw.onblur=()=>{ if(+S.bw>0) bw.value=fmtW(S.bw); }; }
     document.querySelectorAll('#segUnit button').forEach(b=>{
-      b.onclick=()=>{ if(S.unit===b.dataset.u) return; S.unit=b.dataset.u; buzz(14); save(); renderProgram(); toast('Weights in '+(isKg()?'kilograms':'pounds')); };
+      b.onclick=()=>{ if(S.unit===b.dataset.u) return; S.unit=b.dataset.u; buzz(14); save(); renderProgram(); toast('Weights in '+(isKg()?'kilograms':'pounds')); track('unit_changed',{unit:S.unit}); };
+    });
+    document.querySelectorAll('#segAlert button').forEach(b=>{
+      b.onclick=async()=>{
+        const want=b.dataset.a==='1'; if(want===raOn()) return; buzz(10);
+        if(!want){ await raDisable(); track('rest_alerts',{on:false}); renderProgram(); toast('Lock-screen alerts off'); return; }
+        const r=await raEnable();
+        if(r==='ok'){ track('rest_alerts',{on:true}); toast('Lock-screen alerts on'); }
+        else toast(r==='unsupported'?'Add Receipts to your Home Screen first':r==='denied'?'Notifications are off for Receipts in Settings':'Could not turn alerts on');
+        renderProgram();
+      };
+    });
+    document.querySelectorAll('#segStats button').forEach(b=>{
+      b.onclick=()=>{ const on=b.dataset.s==='1'; if(on===(S.stats!==0)) return; S.stats=on?1:0; if(!on) PHQ.length=0; buzz(10); save(); renderProgram(); };
     });
     if($('actSync')) $('actSync').onclick=async()=>{ await push(); await pull(); toast('Synced'); };
     if($('actSignOut')) $('actSignOut').onclick=()=>{
@@ -3604,6 +3708,7 @@ function showSummary(){
   commitPending();
   const s=daySummary(), d=dayObj();
   if(!s.lifts){ toast('Nothing logged yet'); return; }
+  track('day_finished',{lifts:s.lifts,total:s.total,sets:s.sets,pbs:s.pbs,beat:s.beat});
   const nd=nextDay();
   const chain=!nd?afterPlan(S.pid):null;
   const nextBtn = !nd ? (chain?'<span class="k">'+esc(planName(S.pid))+' done</span><span class="v">'+esc(planName(chain))+'</span>'
@@ -3674,7 +3779,7 @@ function showSummary(){
     renderAll(); scrollTop();
     toast(nd.day.tab+' · week '+pad2(nd.week)+' · '+PHASE[nd.week].k);
   };
-  $('sumCopy').onclick=()=>{
+  $('sumCopy').onclick=()=>{ track('receipt_copy');
     const done=()=>toast('Copied');
     if(navigator.clipboard&&navigator.clipboard.writeText) navigator.clipboard.writeText(text).then(done,()=>fallback(text,done));
     else fallback(text,done);
@@ -3683,7 +3788,7 @@ function showSummary(){
      can be called inside the tap that asks for it */
   receiptFile=null;
   receiptPNG(s,d,head,lede,date).then(f=>{ receiptFile=f; }).catch(()=>{});
-  $('sumShare').onclick=async()=>{
+  $('sumShare').onclick=async()=>{ track('receipt_share');
     buzz(10);
     const f=receiptFile;
     if(f&&navigator.share&&navigator.canShare&&navigator.canShare({files:[f]})){
@@ -3769,7 +3874,59 @@ function receiptPNG(s,d,head,lede,date){
    One fixed surface above the tabs. Idle: Back / rest / Save + next.
    Timing: +30 / ring with the clock / Save + next, and a line above
    saying which set is up and what the call is.                       */
-let tEnd=0,tTotal=0,tInt=null,tPinged=false;
+let tEnd=0,tTotal=0,tInt=null,tPinged=false,tName='';
+
+/* ---- LOCK-SCREEN REST ALERTS ----
+   A locked phone doesn't run the rest clock, so the server sends the ping.
+   Starting the clock books one push for when it ends, +30 moves it,
+   stopping cancels it, and if you are looking at the app when it ends the
+   in-app chime does the job and the push is called off. Per device, so it
+   is kept outside the synced state. On iPhone the app has to be on the
+   Home Screen (iOS 16.4 or newer).                                      */
+const VAPID_PUB='BLjnlgLtjgIkmGF5v19PvwsQ6oujTkW7RcvWW02jkgSy0PULNb8gbf9HL1PaJ6mWP3Lxnru-5JbTu5Nwxcr9Em4';
+const RA_KEY=KEY+'-alerts';
+const raFn=()=>SUPA_URL+'/functions/v1/rest-alert';   /* SUPA_URL is declared further down */
+const raCan=()=>'serviceWorker' in navigator && 'PushManager' in window && 'Notification' in window;
+const raOn=()=>Store.get(RA_KEY)==='1';
+function raDevice(){ let d=Store.get(KEY+'-device'); if(!d||!/^[A-Za-z0-9_-]{16,64}$/.test(d)){ d=rid(24); Store.set(KEY+'-device',d); } return d; }
+function b64u(x){ const b=atob((x+'='.repeat((4-x.length%4)%4)).replace(/-/g,'+').replace(/_/g,'/')); return Uint8Array.from(b,c=>c.charCodeAt(0)); }
+let raSub=null, raPlanned=0, raQ=Promise.resolve();   /* calls go out in order: a cancel never overtakes its schedule */
+async function raGetSub(){ if(raSub) return raSub; const reg=await navigator.serviceWorker.ready; raSub=await reg.pushManager.getSubscription(); return raSub; }
+async function raEnable(){
+  if(!raCan()) return 'unsupported';
+  try{
+    const perm=await Notification.requestPermission();
+    if(perm!=='granted') return 'denied';
+    const reg=await navigator.serviceWorker.ready;
+    let sub=await reg.pushManager.getSubscription();
+    if(!sub) sub=await reg.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:b64u(VAPID_PUB)});
+    raSub=sub; Store.set(RA_KEY,'1'); return 'ok';
+  }catch(e){ return 'failed'; }
+}
+async function raDisable(){
+  raCancel(); Store.set(RA_KEY,'0');
+  try{ const sb2=await raGetSub(); if(sb2) await sb2.unsubscribe(); }catch(e){}
+  raSub=null;
+}
+function raSend(body){
+  try{ return fetch(raFn(),{method:'POST',keepalive:true,headers:{'Content-Type':'application/json'},
+    body:JSON.stringify(Object.assign({device:raDevice()},body))}).catch(()=>{}); }catch(e){ return Promise.resolve(); }
+}
+function raSchedule(at){
+  if(!raOn()||!raCan()) return;
+  raPlanned=at; const body=tName||'Next set';
+  raQ=raQ.then(async()=>{
+    try{
+      const sub=await raGetSub(); if(!sub) return;
+      const j=sub.toJSON();
+      await raSend({action:'schedule',at:Math.round(at),sub:{endpoint:j.endpoint,keys:j.keys},title:'Rest is up',body:body});
+    }catch(e){}
+  });
+}
+function raCancel(){ if(!raPlanned) return; raPlanned=0; raQ=raQ.then(()=>raSend({action:'cancel'})).catch(()=>{}); }
+document.addEventListener('visibilitychange',()=>{
+  if(document.visibilityState==='hidden'&&tInt&&raOn()&&!raPlanned&&tEnd-Date.now()>2500) raSchedule(tEnd);
+});
 function renderDock(){
   const dock=$('dock'), on = S.tab==='train' || !!tInt;
   dock.classList.toggle('on',on);
@@ -3797,7 +3954,8 @@ function paintDockSub(){
 }
 function startTimer(sec,name){
   if(S.beep) audioCtx();   /* unlock inside the tap, so the chime can play later */
-  tEnd=Date.now()+sec*1000; tTotal=sec; tPinged=false;
+  tEnd=Date.now()+sec*1000; tTotal=sec; tPinged=false; tName=name||'';
+  raSchedule(tEnd);
   $('dock').classList.add('timing'); $('dock').classList.remove('over','last');
   document.body.classList.add('timing');
   clearInterval(tInt); tInt=setInterval(tickT,250);
@@ -3806,6 +3964,7 @@ function startTimer(sec,name){
 function tickT(){
   if(!tInt) return;
   const left=Math.round((tEnd-Date.now())/1000), over=left<0, a=Math.abs(left);
+  if(raPlanned&&left<=4&&!document.hidden) raCancel();   /* watching the app: the chime covers it */
   const txt=(over?'+':'')+Math.floor(a/60)+':'+pad2(a%60);
   $('dTime').textContent=txt; $('padTime').textContent=txt;
   document.body.classList.toggle('over',over);
@@ -3817,12 +3976,12 @@ function tickT(){
   if(left<=0&&!tPinged){ tPinged=true; ping(); dock.classList.add('hit'); setTimeout(()=>dock.classList.remove('hit'),600); }
 }
 function stopTimer(){
-  clearInterval(tInt); tInt=null; tPinged=false;
+  clearInterval(tInt); tInt=null; tPinged=false; raCancel();
   $('dock').classList.remove('timing','over','last','hit');
   document.body.classList.remove('timing','over');
   renderDock();
 }
-function plusTimer(){ if(!tInt) return; tEnd+=30000; tTotal+=30; buzz(8); tickT(); }
+function plusTimer(){ if(!tInt) return; tEnd+=30000; tTotal+=30; buzz(8); if(raPlanned) raSchedule(tEnd); tickT(); }
 $('dRest').onclick=()=>{
   if(tInt){ stopTimer(); buzz(8); return; }
   if(!CUR) return;
@@ -4348,7 +4507,7 @@ function showChooser(){
     b.onclick=function(){
       switchPlan(b.dataset.pick);
       buzz(14); save(); hideGate(); renderAll(); window.scrollTo({top:0});
-      toast(preset().name);
+      toast(preset().name); track('first_plan',{plan:planKey(S.pid)});
     };
   });
 }
@@ -4398,6 +4557,7 @@ function showLift(ex){
     (kindOf(ex)==='time'?'':'<p class="lsh-note">Est. 1RM is worked out from your best set. Use it to compare weeks, not as a max to go test.</p>');
   $('shLift').scrollTop=0;
   $('scrim').classList.add('on'); $('shLift').classList.add('on'); buzz(8);
+  track('lift_sheet',{lib:L?L.id:'own'});
 }
 
 /* ---- NEXT CYCLE ----
@@ -4434,7 +4594,7 @@ function askNextCycle(){
   const n=cycleNo();
   return ask({title:'Start cycle '+(n+1)+'?', body:'Cycle '+n+' is saved and stays in Weeks. Its numbers become your starting point, so week 1 has a call for every lift.', yes:'Start cycle '+(n+1)}).then(ok=>{
     if(!ok) return false;
-    stopTimer(); startNextCycle(); renderAll(); scrollTop(); toast('Cycle '+cycleNo()+' · week 01'); return true;
+    stopTimer(); startNextCycle(); renderAll(); scrollTop(); toast('Cycle '+cycleNo()+' · week 01'); track('cycle_started',{cycle:cycleNo()}); return true;
   });
 }
 
@@ -4598,7 +4758,7 @@ async function startAuth(){
   if(!initSupa()){
     /* no keys, or the CDN did not load. Run local-only rather than locking
        anyone out of their own log. */
-    syncState='off'; renderAll(); if(needsChooser()) showChooser(); return;
+    syncState='off'; renderAll(); if(needsChooser()) showChooser(); track('app_open',{signed_in:false}); return;
   }
   try{
     const {data}=await sb.auth.getSession();
@@ -4607,11 +4767,13 @@ async function startAuth(){
 
   sb.auth.onAuthStateChange((_e,s)=>{
     sess=s||null;
+    if(sess) identifyOnce();
     if(!sess){ syncState='off'; showGate('in'); }
   });
 
   if(sess){ hideGate(); renderAll(); await pull(); if(needsChooser()) showChooser(); }
   else { renderAll(); showGate('in'); }
+  identifyOnce(); track('app_open',{signed_in:!!sess});
 }
 async function signOut(){
   if(!sb) return;
