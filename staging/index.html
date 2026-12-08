@@ -622,6 +622,25 @@ button.setno{height:50px;width:44px;margin-left:-14px;padding-left:14px;text-ali
 .rset .sk-d{color:var(--violet)}
 .lp.ss::after{content:'';position:absolute;top:50%;right:-6px;width:5px;height:2px;margin-top:-1px;background:var(--lime)}
 .count em.ss{color:var(--lime)}
+.plan-next{white-space:nowrap;font-family:'Martian Mono',monospace;font-size:calc(9px*var(--ts2));font-weight:600;letter-spacing:.1em;text-transform:uppercase;border:1px solid var(--lime);color:var(--lime);padding:4px 8px}
+.plan-acts{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px}
+.plan-after{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-top:14px;padding-top:12px;border-top:1px solid var(--rule)}
+.plan-new{display:block;width:100%;text-align:left;border-style:dashed}
+.plan-new .plan-own,.plan-new .plan-name,.plan-new .plan-meta{display:block}
+.plan-new .plan-own{color:var(--lime)}
+.pfdays{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:6px 0}
+.pfdays .segsm button{padding:0 10px;min-width:36px}
+.edtab-add{color:var(--lime)}
+.edday{display:flex;gap:10px;align-items:center;margin:4px 0 16px}
+.edday .edname{flex:1;min-width:0}
+.empty-p{color:var(--dim);font-size:calc(15px*var(--ts));line-height:1.5;margin:18px 0 18px}
+.gate-units{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:0 0 16px;padding:10px 0;border-top:1px solid var(--rule);border-bottom:1px solid var(--rule)}
+.pick-own{border-style:dashed}
+.pick-own .plan-own{color:var(--lime)}
+.tip{border:1px solid var(--rule-2);background:var(--ink-2);padding:14px 14px 12px;margin:0 0 16px}
+.tip ol{margin:0 0 10px;padding-left:18px;color:var(--dim);font-size:calc(14px*var(--ts));line-height:1.45}
+.tip li{margin-bottom:6px}
+.tip b{color:var(--paper)}
 .edss{margin-top:10px;font-family:'Martian Mono',monospace;font-size:calc(10px*var(--ts2));letter-spacing:.08em;text-transform:uppercase;color:var(--lime)}
 .dlg-act .opt{color:var(--paper);text-align:left;padding:0 16px;font-size:calc(11px*var(--ts2))}
 .dlg-act .opt:active{border-color:var(--lime)}
@@ -1437,19 +1456,25 @@ function myHash(){
   }catch(e){}
   return meHash;
 }
+/* PLANS AS DATA. A built-in plan is a template in this file; picking it
+   copies it into your state. A plan you build or copy lives only in your
+   state (custom:true) and syncs with the rest of it.                    */
+const isCustom=id=>!PRESETS[id]&&!!(S.programs&&S.programs[id]&&S.programs[id].custom);
+function planIds(){ return Object.keys(PRESETS).filter(canSee).concat(Object.keys(S.programs||{}).filter(isCustom)); }
 function canSee(id){
+  if(isCustom(id)) return true;
   const p=PRESETS[id]; if(!p) return false;
   if(!p.onlyFor||S.pid===id) return true;
   return myHash()===p.onlyFor;
 }
 function ensurePlan(id){
-  if(!S.programs[id]) S.programs[id]=clone(PRESETS[id]);
+  if(!S.programs[id]&&PRESETS[id]) S.programs[id]=clone(PRESETS[id]);
   if(!S.logs[id]) S.logs[id]={};
 }
 /* Switching keeps each plan's place: come back to a plan and you land on
    the week and day you left it at, instead of week 1. */
 function switchPlan(id){
-  if(!PRESETS[id]) return;
+  if(!PRESETS[id]&&!isCustom(id)) return;
   ensurePlan(id);
   if(S.planChosen&&S.pid&&S.pid!==id&&S.programs[S.pid]){
     S.pos=S.pos||{}; S.pos[S.pid]={week:S.week,day:S.day};
@@ -1507,7 +1532,7 @@ const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;',
 const clone=o=>JSON.parse(JSON.stringify(o));
 const r1=n=>Math.round(n*10)/10;
 
-const preset=()=>PRESETS[S.pid]||PRESETS[DEFAULT_PID];
+const preset=()=>PRESETS[S.pid]||(isCustom(S.pid)?S.programs[S.pid]:null)||PRESETS[DEFAULT_PID];
 const prog=()=>S.programs[S.pid];
 const days=()=>prog().days;
 /* ---- CYCLES ----
@@ -2049,7 +2074,7 @@ function goLift(i){
 }
 function paintBarLift(){
   const n=$('barLiftN'), s=$('barLiftS');
-  if(S.tab==='train'){ n.textContent=lift().name; s.textContent=(S.idx+1)+'/'+dayObj().exercises.length; }
+  if(S.tab==='train'){ const L=lift(); n.textContent=L?L.name:dayObj().tab; s.textContent=L?(S.idx+1)+'/'+dayObj().exercises.length:''; }
   else if(S.tab==='program'){ n.textContent=preset().name; s.textContent=''; }
   else { n.textContent=VIEWNAME[S.tab]||''; s.textContent=''; }
 }
@@ -2205,8 +2230,20 @@ function countLine(ex,d){
     (ex.tempo?'<span class="tempo">'+esc(ex.tempo)+'</span>':'')+'</div>';
 }
 
+/* a day with no lifts yet (a plan you are building) */
+function renderEmptyDay(){
+  CUR=null;
+  const d=dayObj();
+  $('main').innerHTML='<div class="view"><div class="count">'+esc(d.tab).toUpperCase()+'<span class="sep">/</span>NO LIFTS YET</div>'+
+    '<h1 id="liftTitle" class="display">'+esc(d.display||d.tab)+'</h1>'+
+    '<p class="empty-p">Nothing on this day yet. Add lifts from the library and they show up here, ready to log.</p>'+
+    '<button class="chip on" id="goAdd">Add lifts</button></div>';
+  $('goAdd').onclick=()=>{ S.tab='program'; S.progTab='edit'; S.editDay=S.day; buzz(10); save(); renderAll(); scrollTop(); };
+  fitAll(); watchTitle();
+}
 function renderLift(dir){
   closePad(true);
+  if(!dayObj().exercises.length){ renderEmptyDay(); return; }
   const ex=lift(), d=dayObj(), main=$('main');
   const e=entry(S.week,S.day,ex.id,true);
   ensureSets(e,setsFor(ex));
@@ -2242,8 +2279,14 @@ function renderLift(dir){
 
   const callV = rd.action ? fmtSet(ex,rd.action.wt,rd.action.reps) : (rd.tone==='new'?'your call':'—');
 
+  const tip=!(S.tips&&S.tips.train);
   main.innerHTML=
   '<div class="view" style="--dir:'+((dir||0)>=0?'16px':'-16px')+'">'+
+    (tip?'<div class="tip" id="tipTrain"><ol>'+
+      '<li><b>Tap a box</b> and type. A set with weight and reps logs itself when you move on.</li>'+
+      '<li><b>The call</b> reads your last session and says what to lift today. Tap it for why.</li>'+
+      '<li><b>Finish the day</b> for your receipt. Every set you log is the number to beat next time.</li>'+
+    '</ol><button class="chip" id="tipOk">Got it</button></div>':'')+
     countLine(ex,d)+
     '<h1 id="liftTitle" class="display">'+esc(ex.name)+(ex.main?'<span class="star">★</span>':'')+
       (pb?'<span class="pbtag">Best yet</span>':'')+'</h1>'+
@@ -2374,6 +2417,7 @@ function renderLift(dir){
   if(lt){ lt.setAttribute('role','button'); lt.setAttribute('tabindex','0'); lt.setAttribute('aria-label',ex.name+'. Form cue and every time you have logged it');
     lt.onclick=()=>showLift(ex); lt.onkeydown=ev=>{ if(ev.key==='Enter'||ev.key===' '){ ev.preventDefault(); showLift(ex); } }; }
   const ha=$('histAll'); if(ha) ha.onclick=()=>showLift(ex);
+  const tk=$('tipOk'); if(tk) tk.onclick=()=>{ S.tips=S.tips||{}; S.tips.train=1; save(); buzz(8); const t=$('tipTrain'); if(t) t.remove(); };
 }
 
 /* ---- SUPERSETS ----
@@ -3001,36 +3045,122 @@ function renderProgram(){
 }
 
 function planHTML(){
-  const cards=Object.keys(PRESETS).filter(canSee).map(id=>{
-    const pr=PRESETS[id], on=(id===S.pid);
+  const nextId=afterPlan(S.pid);
+  const cards=planIds().map(id=>{
+    const pr=S.programs[id]||PRESETS[id], meta=PRESETS[id]||pr, on=(id===S.pid), mine=isCustom(id);
     let sets=0;
     const L=S.logs[id]||{};
     Object.keys(L).forEach(w=>Object.keys(L[w]||{}).forEach(d=>
       Object.keys(L[w][d]||{}).forEach(x=>{ sets+=doneSets(L[w][d][x]).length; })));
     return '<div class="plan'+(on?' on':'')+'">'+
       '<div class="plan-top">'+
-        '<div><div class="plan-own">'+esc(pr.owner)+'</div>'+
-          '<div class="plan-name">'+esc(pr.name)+'</div></div>'+
-        (on?'<span class="plan-live">In use</span>':'')+
+        '<div><div class="plan-own">'+esc(mine?'Your plan':(meta.owner||''))+'</div>'+
+          '<div class="plan-name">'+esc(meta.name)+'</div></div>'+
+        (on?'<span class="plan-live">In use</span>':id===nextId?'<span class="plan-next">Up next</span>':'')+
       '</div>'+
-      '<div class="plan-tag">'+esc(pr.tag)+'</div>'+
-      ((S.programs[id]&&S.programs[id].edited)?'<div class="plan-edit">Edited by you</div>':'')+
-      '<div class="plan-meta">'+pr.days.length+' days · '+
+      (meta.tag?'<div class="plan-tag">'+esc(meta.tag)+'</div>':'')+
+      ((!mine&&S.programs[id]&&S.programs[id].edited)?'<div class="plan-edit">Edited by you</div>':'')+
+      '<div class="plan-meta">'+pr.days.length+' day'+(pr.days.length===1?'':'s')+' · '+
         pr.days.reduce((a,d)=>a+d.exercises.length,0)+' lifts · '+
         (sets?sets+' sets logged':'nothing logged yet')+'</div>'+
-      (on?'':'<button class="chip on" data-plan="'+id+'">Switch to this</button>')+
+      (on?'<div class="plan-after"><span class="lbl">When it ends</span><button class="chip" data-pact="after">'+
+            esc(nextId?'Then '+planName(nextId):'Run it again')+'</button></div>':'')+
+      '<div class="plan-acts">'+
+        (on?'':'<button class="chip on" data-plan="'+id+'">Switch to this</button>')+
+        '<button class="chip" data-pact="copy" data-id="'+id+'">Copy</button>'+
+        (mine?'<button class="chip warn" data-pact="del" data-id="'+id+'">Delete</button>':'')+
+      '</div>'+
     '</div>';
   }).join('');
   return '<p style="color:var(--dim);font-size:calc(14.5px*var(--ts));line-height:1.55;margin:0 0 18px">'+
-    'Every plan lives behind the same link. Switching changes the days, the lifts and the guide. '+
-    'Each plan keeps its own log, so nothing you switch away from is lost.</p>'+cards+
+    'Switching changes the days, the lifts and the guide. Each plan keeps its own log, so nothing you switch away from is lost, '+
+    'and a lift you have done anywhere starts from your numbers.</p>'+cards+
+    '<button class="plan plan-new" data-pact="new"><span class="plan-own">Build your own</span>'+
+      '<span class="plan-name">New plan</span><span class="plan-meta">Name it, pick the days, add lifts from the library.</span></button>'+
     '<div style="height:30px"></div>';
+}
+
+/* what runs after this plan's week 12: another plan, or null (run it again) */
+function afterPlan(pid){
+  const a=(S.after||{})[pid];
+  return a&&a!==pid&&canSee(a)?a:null;
+}
+function planHasLogs(pid){
+  const L=S.logs[pid]||{};
+  return Object.keys(L).some(w=>Object.keys(L[w]||{}).some(d=>Object.keys(L[w][d]||{}).some(x=>hasData(L[w][d][x]))));
+}
+/* New plan / Copy: a name, and for a new plan how many days */
+function planForm(o){
+  return new Promise(res=>{
+    if(dlgDone) dlgDone(false);
+    const el=$('dlg'), act=el.querySelector('.dlg-act'), keep=act.innerHTML;
+    let n=o.days||3;
+    $('dlgT').textContent=o.title; $('dlgB').textContent=o.body||'';
+    act.classList.add('list');
+    act.innerHTML='<input class="lsearch" id="pfName" type="text" maxlength="40" autocomplete="off" placeholder="Plan name" aria-label="Plan name" value="'+esc(o.name||'')+'">'+
+      (o.days?'<div class="pfdays"><span class="lbl">Days</span><div class="segsm" id="pfDays">'+
+        [1,2,3,4,5,6,7].map(k=>'<button data-n="'+k+'" aria-pressed="'+(k===n)+'">'+k+'</button>').join('')+'</div></div>':'')+
+      '<button class="yes" id="pfGo">'+esc(o.yes)+'</button><button class="opt-no">Cancel</button>';
+    act.querySelectorAll('#pfDays button').forEach(b=>{ b.onclick=()=>{ n=+b.dataset.n; buzz(6);
+      act.querySelectorAll('#pfDays button').forEach(x=>x.setAttribute('aria-pressed',String(x===b))); }; });
+    const key=e=>{ if(e.key==='Escape') finish(null); if(e.key==='Enter'&&e.target&&e.target.id==='pfName') go(); };
+    function go(){ const nm=act.querySelector('#pfName').value.trim(); buzz(10); finish({name:nm||o.fallback||'My plan',days:n}); }
+    function finish(v){
+      if(dlgDone!==finish) return;
+      dlgDone=null; el.classList.remove('on'); document.removeEventListener('keydown',key);
+      act.classList.remove('list'); act.innerHTML=keep; res(v===false?null:v);
+    }
+    dlgDone=finish;
+    act.querySelector('#pfGo').onclick=go;
+    act.querySelector('.opt-no').onclick=()=>finish(null);
+    el.onclick=e=>{ if(e.target===el) finish(null); };
+    document.addEventListener('keydown',key);
+    el.classList.add('on');
+  });
+}
+const newPlanId=()=>'my-'+Date.now().toString(36);
+function makePlan(name,n){
+  const id=newPlanId();
+  S.programs[id]={id:id,name:name,custom:true,tag:'',days:Array.from({length:n},(_,i)=>({id:'d'+(i+1),tab:'Day '+(i+1),display:'Day '+(i+1),title:'',exercises:[]}))};
+  S.logs[id]={};
+  return id;
+}
+function copyPlan(src,name){
+  const id=newPlanId(), P=clone(S.programs[src]||PRESETS[src]);
+  ['onlyFor','version','stale','edited','guide','owner'].forEach(k=>delete P[k]);
+  P.id=id; P.name=name; P.custom=true; P.tag=P.tag||''; P.from=src;
+  S.programs[id]=P; S.logs[id]={};
+  return id;
+}
+function deletePlan(id){
+  delete S.programs[id]; delete S.logs[id];
+  ['arch','cyc','pos','after'].forEach(k=>{ if(S[k]) delete S[k][id]; });
+  Object.keys(S.after||{}).forEach(k=>{ if(S.after[k]===id) delete S.after[k]; });
+  if(S.pid===id){ const ids=planIds(); switchPlan(ids.indexOf(DEFAULT_PID)>=0?DEFAULT_PID:ids[0]); }
+}
+/* the end of a plan: file it as a finished cycle, start the next plan at week 1 */
+function chainTo(next){
+  startNextCycle();
+  switchPlan(next);
+  if(planHasLogs(next)) startNextCycle();   /* a half-done run of the next plan is filed too: it starts clean */
+  S.week=1; S.day=days()[0].id; S.idx=0; if(S.pos) delete S.pos[next];
+  save();
+}
+function askChain(next){
+  const from=planName(S.pid), to=planName(next);
+  return ask({title:'Start '+to+'?', body:from+' is saved in Weeks. '+to+' starts at week 1, and every lift the two share picks up from your numbers.', yes:'Start '+to}).then(ok=>{
+    if(!ok) return false;
+    stopTimer(); chainTo(next); renderAll(); scrollTop(); toast(to+' · week 01'); return true;
+  });
 }
 
 function editHTML(){
   const d=getDay(S.editDay)||days()[0]; S.editDay=d.id;
   const tabs=days().map(x=>'<button class="edtab" data-ed="day" data-id="'+x.id+
-    '" aria-pressed="'+(x.id===S.editDay)+'">'+esc(x.tab)+'</button>').join('');
+    '" aria-pressed="'+(x.id===S.editDay)+'">'+esc(x.tab)+'</button>').join('')+
+    (days().length<7?'<button class="edtab edtab-add" data-ed="addday" aria-label="Add a day">+ Day</button>':'');
+  const dayRow='<div class="edday"><input class="edname" type="text" maxlength="24" data-ed="dayname" data-id="'+d.id+'" value="'+esc(d.tab)+'" aria-label="Day name">'+
+    '<button class="chip warn" data-ed="delday" data-id="'+d.id+'"'+(days().length<2?' disabled':'')+'>Remove day</button></div>';
   const rows=d.exercises.map((ex,i)=>
     '<div class="edrow'+(ex.main?' ismain':'')+'">'+
       '<input class="edname" type="text" data-ed="name" data-id="'+ex.id+'" value="'+esc(ex.name)+'">'+
@@ -3056,12 +3186,13 @@ function editHTML(){
   return stale+'<p style="color:var(--dim);font-size:calc(14.5px*var(--ts));line-height:1.55;margin:0 0 18px">'+
     'Changes here are yours alone. Everyone opens the same link but keeps their own copy of the plan, '+
     'so editing this never touches anyone else. Every exercise carries a permanent hidden ID, so renaming '+
-    'or reordering keeps its history. <strong>Assisted</strong> is for a machine that takes weight off you, '+
-    'like assisted dips: less on the stack counts as progress, scored as bodyweight minus assistance.</p>'+
-    '<div class="edbar">'+tabs+'</div>'+rows+
+    'or reordering keeps its history. <strong>Type</strong> sets how a lift is logged: weight, bodyweight plus anything added, '+
+    'assisted (less on the stack is progress), or timed. <strong>Superset</strong> pairs a lift with the one after it.</p>'+
+    '<div class="edbar">'+tabs+'</div>'+dayRow+
+    (d.exercises.length?'':'<p class="cal-empty">No lifts on '+esc(d.tab)+' yet. Add exercise opens the library.</p>')+rows+
     '<div class="edacts" style="margin:20px 0 34px">'+
       '<button class="chip on" data-ed="add">Add exercise</button>'+
-      '<button class="chip warn" data-ed="reset">Reset program</button></div>';
+      (isCustom(S.pid)?'':'<button class="chip warn" data-ed="reset">Reset program</button>')+'</div>';
 }
 function dataHTML(){
   const feedback = CAN_VIBRATE
@@ -3117,9 +3248,22 @@ function dataHTML(){
     '</div>'+
     '<div style="height:34px"></div>';
 }
+/* app-wide how-to that every plan's guide ends with */
+const GUIDE_MORE='<div class="guide" style="margin-top:30px">'+
+    '<h3>Set types, supersets and other lifts</h3>'+
+    '<p>Tap a set number to mark it F, to failure (AMRAP), or D, a drop set. Both count toward your volume and bests. Drop sets never steer the call.</p>'+
+    '<p>Under Edit, Superset links a lift to the one after it. Log a set and the app takes you to the partner, then back, with the rest after each round.</p>'+
+    '<p>Under Edit, Type sets how a lift is logged. Bodyweight lifts log what you add, 0 for none. Timed lifts log seconds. Tap any lift name for its form cue and every time you have done it, in any plan.</p>'+
+    '<h3>Your own plans</h3>'+
+    '<p>Plan has New plan and Copy. A plan you build is yours alone: name it, set the days, add lifts from the library. Set what comes next under When it ends, and finishing week 12 hands you straight to it with your numbers carried over.</p>'+
+  '</div>';
 function guideHTML(){
-  if(preset().guide) return preset().guide;
-  return '<div class="guide">'+
+  if(preset().guide) return preset().guide+GUIDE_MORE;
+  /* a plan you built gets its own week, the rest is the same how-to */
+  const week = isCustom(S.pid)
+    ? '<h3>The week</h3><table><tbody>'+days().map(d=>'<tr><td>'+esc(d.tab)+'</td><td>'+(d.exercises.length?esc(d.exercises.slice(0,4).map(x=>x.name).join(', ')):'No lifts yet')+'</td></tr>').join('')+'</tbody></table>'
+    : null;
+  return '<div class="guide">'+(week||(
     '<h3>The week</h3>'+
     '<table><tbody>'+
     '<tr><td>Push</td><td>Heavy bench, incline, overhead, side delts</td></tr>'+
@@ -3129,7 +3273,7 @@ function guideHTML(){
     '<tr><td>Push II</td><td>Bench volume, shoulders, triceps</td></tr>'+
     '<tr><td>Pull II</td><td>Width, arms, second lower block</td></tr>'+
     '</tbody></table>'+
-    '<p>The rest day sits after Pull because deadlift and hack squat are the two heaviest things you do. Back to back they compete for the same recovery. A day apart they do not.</p>'+
+    '<p>The rest day sits after Pull because deadlift and hack squat are the two heaviest things you do. Back to back they compete for the same recovery. A day apart they do not.</p>'))+
 
     '<h3>Logging a set</h3>'+
     '<ul>'+
@@ -3166,11 +3310,6 @@ function guideHTML(){
     '<p>Double progression. Add a rep inside the range until every set hits the top, then add load and drop back to the bottom. The target row does the math from your best set last week. On deload weeks it suggests 90 percent instead.</p>'+
     '<p>Jumps scale with the lift: '+(isKg()?'5 kg on heavy barbell work, 2.5 on lighter barbell and machines, 1.25 on cables and isolation.':'10 pounds on heavy barbell work, 5 on lighter barbell and machines, 2.5 on cables and isolation.')+'</p>'+
 
-    '<h3>Set types and supersets</h3>'+
-    '<p>Tap a set number to mark it F, to failure (AMRAP), or D, a drop set. Both count toward your volume and bests. Drop sets never steer the call.</p>'+
-    '<p>Under Edit, Superset links a lift to the one after it. Log a set and the app takes you to the partner, then back, with the rest after each round.</p>'+
-    '<p>Bodyweight lifts log what you add, 0 for none. Timed lifts log seconds. Change either under Edit.</p>'+
-
     '<h3>Reading the Board</h3>'+
     '<ul>'+
     '<li>It counts the sets you completed, so the number moves as you log rather than jumping when you finish a lift.</li>'+
@@ -3179,6 +3318,7 @@ function guideHTML(){
     '<li>Glutes, calves and abs sit under the band on purpose. They get mostly indirect work.</li>'+
     '</ul>'+
 
+    (isCustom(S.pid)?'':
     '<h3>Your rules, still in here</h3>'+
     '<ul>'+
     '<li>No lunges or single-leg work anywhere.</li>'+
@@ -3186,7 +3326,7 @@ function guideHTML(){
     '<li>Face pulls on pull day.</li>'+
     '<li>Deadlift opens pull day, not leg day.</li>'+
     '<li>One row per pull day.</li>'+
-    '</ul></div>';
+    '</ul>')+'</div>'+GUIDE_MORE;
 }
 
 function wireProgram(){
@@ -3200,13 +3340,58 @@ function wireProgram(){
   document.querySelectorAll('[data-seg]').forEach(b=>{
     b.onclick=()=>{ S.progTab=b.dataset.seg; buzz(10); save(); renderProgram(); window.scrollTo({top:0}); };
   });
+  document.querySelectorAll('[data-pact]').forEach(b=>{
+    b.onclick=()=>{
+      const act=b.dataset.pact, id=b.dataset.id;
+      if(act==='new'){
+        planForm({title:'New plan', body:'Name it and pick how many days. You add the lifts next.', name:'', days:3, yes:'Create plan', fallback:'My plan'}).then(v=>{
+          if(!v) return;
+          const nid=makePlan(v.name,v.days); switchPlan(nid);
+          S.tab='program'; S.progTab='edit'; S.editDay=days()[0].id; save(); renderAll(); scrollTop();
+          toast(v.name+' · now add lifts');
+        });
+      }
+      if(act==='copy'){
+        const nm=planName(id);
+        planForm({title:'Copy '+nm, body:'You get your own version to change any way you like. The original stays as it is.', name:'My '+nm, yes:'Make my copy', fallback:'My '+nm}).then(v=>{
+          if(!v) return;
+          const nid=copyPlan(id,v.name); switchPlan(nid);
+          S.tab='program'; S.progTab='edit'; S.editDay=days()[0].id; save(); renderAll(); scrollTop();
+          toast(v.name+' · yours to change');
+        });
+      }
+      if(act==='del'){
+        const nm=planName(id);
+        ask({title:'Delete '+nm+'?', body:'The plan and its log go for good. Export a backup under Data first if you want to keep the numbers.', yes:'Delete plan', danger:true}).then(ok=>{
+          if(!ok) return;
+          deletePlan(id); save(); renderAll(); toast(nm+' deleted');
+        });
+      }
+      if(act==='after'){
+        const others=planIds().filter(x=>x!==S.pid);
+        choose({title:'When '+planName(S.pid)+' ends', body:'Finishing week 12 takes you here. Lifts the plans share carry your numbers over.',
+          options:[{label:'Run it again',value:'__repeat'}].concat(others.map(x=>({label:'Then '+planName(x),value:x})))}).then(v=>{
+          if(!v) return;
+          S.after=S.after||{};
+          if(v==='__repeat') delete S.after[S.pid]; else S.after[S.pid]=v;
+          buzz(10); save(); renderProgram(); toast(v==='__repeat'?'Runs again when it ends':'Then '+planName(v));
+        });
+      }
+    };
+  });
   if(S.progTab==='edit'){
     const main=$('main');
     main.oninput=e=>{
       const t=e.target; if(!t.dataset||!t.dataset.ed) return;
       const d=getDay(S.editDay); if(!d) return;
-      const ex=d.exercises.filter(x=>x.id===t.dataset.id)[0]; if(!ex) return;
       const f=t.dataset.ed;
+      const ex=d.exercises.filter(x=>x.id===t.dataset.id)[0]; if(!ex&&f!=='dayname') return;
+      if(f==='dayname'){
+        const dd=getDay(t.dataset.id); if(!dd) return;
+        const v=t.value.trim()||dd.tab; dd.tab=v; dd.display=v;
+        const tb=document.querySelector('.edtab[data-id="'+dd.id+'"]'); if(tb) tb.textContent=v;
+        prog().edited=true; save(); return;
+      }
       if(f==='name'||f==='reps'||f==='rest') ex[f]=t.value;
       /* a renamed lift re-links to the library (or unlinks) */
       if(f==='name'){ const m=libMatch(t.value); if(m) ex.lib=m; else delete ex.lib; }
@@ -3218,6 +3403,24 @@ function wireProgram(){
       const b=e.target.closest('button[data-ed]'); if(!b) return;
       const act=b.dataset.ed;
       if(act==='day'){ S.editDay=b.dataset.id; save(); renderProgram(); return; }
+      if(act==='addday'){
+        const P=prog(); if(P.days.length>=7) return;
+        let k=P.days.length+1; while(P.days.some(x=>x.id==='d'+k)) k++;
+        const nd={id:'d'+k,tab:'Day '+(P.days.length+1),display:'Day '+(P.days.length+1),title:'',exercises:[]};
+        P.days.push(nd); S.editDay=nd.id; P.edited=true; buzz(10); save(); renderProgram(); toast(nd.tab+' added');
+        return;
+      }
+      if(act==='delday'){
+        const P=prog(), dd=getDay(b.dataset.id); if(!dd||P.days.length<2) return;
+        ask({title:'Remove '+dd.tab+'?', body:(dd.exercises.length?'Its '+dd.exercises.length+' lift'+(dd.exercises.length>1?'s come':' comes')+' off this plan. ':'')+'Anything logged on it is kept in the log.', yes:'Remove day', danger:true}).then(ok=>{
+          if(!ok) return;
+          const i=P.days.indexOf(dd); if(i<0) return;
+          P.days.splice(i,1);
+          if(S.day===dd.id){ S.day=P.days[0].id; S.idx=0; }
+          S.editDay=P.days[Math.max(0,i-1)].id; P.edited=true; buzz(10); save(); renderProgram(); toast(dd.tab+' removed');
+        });
+        return;
+      }
       const d=getDay(S.editDay); if(!d) return;
       if(act==='add'){
         pickLift().then(L=>{
@@ -3402,7 +3605,9 @@ function showSummary(){
   const s=daySummary(), d=dayObj();
   if(!s.lifts){ toast('Nothing logged yet'); return; }
   const nd=nextDay();
-  const nextBtn = !nd ? '<span class="k">Cycle '+cycleNo()+' done</span><span class="v">Next cycle</span>'
+  const chain=!nd?afterPlan(S.pid):null;
+  const nextBtn = !nd ? (chain?'<span class="k">'+esc(planName(S.pid))+' done</span><span class="v">'+esc(planName(chain))+'</span>'
+                              :'<span class="k">Cycle '+cycleNo()+' done</span><span class="v">Next cycle</span>')
     : nd.week!==S.week ? '<span class="k">Week '+pad2(nd.week)+'</span><span class="v">'+esc(nd.day.tab)+'</span>'
     : '<span class="k">Next up</span><span class="v">'+esc(nd.day.tab)+'</span>';
   const anyPrev=d.exercises.some(ex=>!!prevEntry(S.day,ex.id,S.week));
@@ -3463,7 +3668,7 @@ function showSummary(){
 
   $('sumDone').onclick=()=>{
     el.classList.remove('on'); document.body.style.overflow='';
-    if(!nd){ askNextCycle().then(ok=>{ if(!ok) renderHeader(); }); return; }
+    if(!nd){ (chain?askChain(chain):askNextCycle()).then(ok=>{ if(!ok) renderHeader(); }); return; }
     stopTimer();
     S.week=nd.week; S.day=nd.day.id; S.idx=0; buzz(12); save();
     renderAll(); scrollTop();
@@ -3572,7 +3777,7 @@ function renderDock(){
   dock.classList.toggle('offtab',S.tab!=='train');
   if(S.tab==='train'){
     const d=dayObj();
-    $('dNext').textContent=S.idx===d.exercises.length-1?'Finish day':'Save + next';
+    $('dNext').textContent=!d.exercises.length?'Add lifts':S.idx===d.exercises.length-1?'Finish day':'Save + next';
     $('dBack').disabled=S.idx===0;
   } else {
     $('dNext').textContent='Back to lift';
@@ -3629,6 +3834,7 @@ $('dNext').onclick=()=>{
   buzz(14);
   if(S.tab!=='train'){ S.tab='train'; save(); renderAll(); scrollTop(); return; }
   const d=dayObj();
+  if(!d.exercises.length){ S.tab='program'; S.progTab='edit'; S.editDay=S.day; save(); renderAll(); scrollTop(); return; }
   commitPending();
   if(S.idx<d.exercises.length-1){ S.idx++; save(); renderLift(1); renderHeader(); renderDock(); liftTop(); }
   else { save(); renderHeader(); renderDock(); showSummary(); }
@@ -3820,8 +4026,8 @@ function fromV2(obj){
   return n;
 }
 function normalise(){
-  if(!PRESETS[S.pid]) S.pid=DEFAULT_PID;
   if(!S.programs) S.programs={};
+  if(!PRESETS[S.pid]&&!isCustom(S.pid)) S.pid=DEFAULT_PID;
   if(!S.logs) S.logs={};
 
   /* one-time lift from the single-plan shape into the per-plan shape */
@@ -3845,6 +4051,8 @@ function normalise(){
     if(PRESETS[id].onlyFor&&!S.programs[id]&&S.pid!==id) return;
     const cur=S.programs[id];
     if(!cur){
+      /* a template is copied in when someone picks it, not before */
+      if(id!==S.pid) return;
       S.programs[id]=clone(PRESETS[id]);
     } else if(cur.version!==PRESETS[id].version){   /* each plan has its own version: updating one never resets another */
       /* A newer version of this plan shipped in the file. If they never
@@ -4107,6 +4315,8 @@ function showChooser(){
     '<div class="lbl">'+esc(APP_EYEBROW)+'</div>'+
     '<h1 class="display" style="margin:12px 0 0">Pick&nbsp;one</h1>'+
     '<p class="gate-lede">Twelve weeks either way. You can switch later in Program, and each plan keeps its own log.</p>'+
+    '<div class="gate-units"><span class="lbl">Weights in</span><div class="segsm" id="gUnit">'+
+      '<button data-u="lb" aria-pressed="'+(!isKg())+'">lb</button><button data-u="kg" aria-pressed="'+isKg()+'">kg</button></div></div>'+
     Object.keys(PRESETS).filter(canSee).map(function(id){
       var pr=PRESETS[id];
       return '<button class="pick" data-pick="'+id+'">'+
@@ -4117,7 +4327,23 @@ function showChooser(){
           pr.days.reduce(function(a,d){return a+d.exercises.length;},0)+' lifts</div>'+
       '</button>';
     }).join('')+
+    '<button class="pick pick-own" data-own="1"><div class="plan-own">Build your own</div><div class="plan-name">New plan</div>'+
+      '<div class="plan-meta">Name it, pick the days, add lifts from the library.</div></button>'+
     '</div>';
+  g.querySelectorAll('#gUnit button').forEach(function(b){
+    b.onclick=function(){ S.unit=b.dataset.u; buzz(8); save();
+      g.querySelectorAll('#gUnit button').forEach(function(x){ x.setAttribute('aria-pressed',String(x===b)); }); };
+  });
+  var own=g.querySelector('[data-own]');
+  if(own) own.onclick=function(){
+    planForm({title:'New plan', body:'Name it and pick how many days. You add the lifts next.', name:'', days:3, yes:'Create plan', fallback:'My plan'}).then(function(v){
+      if(!v) return;
+      var nid=makePlan(v.name,v.days); switchPlan(nid);
+      S.tab='program'; S.progTab='edit'; S.editDay=days()[0].id;
+      buzz(14); save(); hideGate(); renderAll(); window.scrollTo({top:0});
+      toast(v.name+' · now add lifts');
+    });
+  };
   g.querySelectorAll('[data-pick]').forEach(function(b){
     b.onclick=function(){
       switchPlan(b.dataset.pick);

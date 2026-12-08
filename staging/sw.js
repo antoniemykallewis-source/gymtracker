@@ -5,7 +5,7 @@
      the background; the page then shows "New version ready" and only swaps
      when the lifter taps it, never mid-set.
    - Requests to other sites (Supabase, analytics) always go to the network. */
-const VERSION = '2026.12.08-5';
+const VERSION = '2026.12.08-6';
 const CACHE = 'receipts-' + VERSION;
 const SHELL = [
   './', './index.html', './manifest.webmanifest',
