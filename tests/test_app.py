@@ -505,6 +505,30 @@ def main():
         check(not errors, 'no JS errors (programs): %s' % errors[:3])
         ctx.close()
 
+        # ---------- the Lifts page ----------
+        ctx, pg, errors, _ = new_page(b)
+        pg.goto(url); pg.wait_for_timeout(700)
+        J = pg.evaluate
+        J("S.tab='program'; S.progTab='lifts'; save(); renderAll();"); pg.wait_for_timeout(300)
+        check(J("document.querySelectorAll('.lib-row').length===LIB.length") and J("!!document.querySelector('[data-seg=\"lifts\"][aria-pressed=\"true\"]')"), 'Program has a Lifts page with every library lift')
+        pg.fill('#libQ', 'rack'); pg.wait_for_timeout(150)
+        check(J("[...document.querySelectorAll('.lib-n')].map(x=>x.textContent)")==['Rack Pull'], 'search finds a lift by name')
+        pg.fill('#libQ', 'nordics'); pg.wait_for_timeout(150)
+        check(J("[...document.querySelectorAll('.lib-n')].map(x=>x.textContent)")==['Nordic Ham Curl'], 'and by another name for it')
+        pg.fill('#libQ', ''); pg.wait_for_timeout(100)
+        J("document.querySelector('#libM [data-m=\"hams\"]').click()"); pg.wait_for_timeout(150)
+        check(J("document.querySelectorAll('.lib-row').length===LIB.filter(L=>(L.m.hams||0)>=1).length") and J("document.querySelectorAll('.lib-row').length")>3, 'a muscle chip filters to lifts that work it')
+        J("document.querySelector('#libM [data-m=\"mine\"]').click()"); pg.wait_for_timeout(150)
+        check(J("document.querySelectorAll('.lib-row').length===myLibIds().size") and J("myLibIds().size")>10, 'In my plans shows only lifts in your plans')
+        J("document.querySelector('.lib-row[data-lib=\"bench-bb\"]').click()"); pg.wait_for_timeout(400)
+        sheet = J("document.getElementById('shLiftIn').textContent")
+        check(J("document.getElementById('shLift').classList.contains('on')") and 'Shoulder blades' in sheet and 'Watch form videos' in sheet and 'In your plans' in sheet and 'Best ever' in sheet,
+              'a lift opens its card: how to, form videos, your plans, your best')
+        check(J("document.querySelector('.lsh-link').href.startsWith('https://www.youtube.com/results?search_query=')"), 'form videos open a search for that lift')
+        check(J("!!document.querySelector('.lib-row[data-lib=\"bench-bb\"] .lib-b')"), 'a lift you have logged shows your best in the list')
+        check(not errors, 'no JS errors (lifts page): %s' % errors[:3])
+        ctx.close()
+
         # ---------- password reset ----------
         ctx, pg, errors, _ = new_page(b)
         pg.goto(url); pg.wait_for_timeout(700)
