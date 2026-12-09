@@ -1,8 +1,8 @@
 -- Receipts: lock-screen rest alerts. Run once in the Supabase SQL editor,
 -- AFTER turning on the pg_cron and pg_net extensions
 -- (Database > Extensions) and AFTER deploying the rest-alert function.
--- Before running, replace PASTE_THE_CRON_SECRET with the same random
--- string you saved as the function secret CRON_SECRET.
+-- Nothing to paste: the database makes the cron secret itself and the
+-- function checks against it here, so there is one copy, never typed.
 -- This touches nothing that already exists.
 
 -- One pending alert per device.
@@ -20,9 +20,30 @@ create index if not exists rest_alerts_send_at on public.rest_alerts (send_at);
 alter table public.rest_alerts enable row level security;
 revoke all on public.rest_alerts from anon, authenticated;
 
--- The secret the cron job sends to the function.
-select vault.create_secret('PASTE_THE_CRON_SECRET', 'rest_alert_cron')
+-- The secret the cron job sends to the function: random, made here.
+select vault.create_secret(encode(extensions.gen_random_bytes(32), 'hex'), 'rest_alert_cron')
 where not exists (select 1 from vault.secrets where name = 'rest_alert_cron');
+
+-- The function asks this whether what the cron job sent is right.
+-- Only the service role (the function) can call it.
+create or replace function public.rest_alert_cron_ok(s text)
+returns boolean
+language sql
+security definer
+set search_path = ''
+as $$
+  select coalesce(s, '') <> '' and exists (
+    select 1 from vault.decrypted_secrets
+    where name = 'rest_alert_cron' and decrypted_secret = s
+  );
+$$;
+revoke all on function public.rest_alert_cron_ok(text) from public, anon, authenticated;
+grant execute on function public.rest_alert_cron_ok(text) to service_role;
+
+-- 2026-12-08: the first setup left the placeholder in the vault, so every
+-- dispatch was refused. Fixed with:
+--   select vault.update_secret((select id from vault.secrets where name = 'rest_alert_cron'),
+--                              encode(extensions.gen_random_bytes(32), 'hex'));
 
 -- Every 5 seconds: if an alert is due, ask the function to send it.
 -- Nothing is called when nothing is due.
@@ -49,4 +70,6 @@ $$);
 --   select cron.unschedule('rest-alert-dispatch');
 --   drop table if exists public.rest_alerts;
 --   delete from vault.secrets where name = 'rest_alert_cron';
+--   drop function if exists public.rest_alert_cron_ok(text);
+--   (the CRON_SECRET function secret is no longer used and can be deleted)
 --   and delete the rest-alert function in Edge Functions.

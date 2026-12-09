@@ -6,10 +6,13 @@
 // due, and this sends the web push to the phone.
 //
 // Deploy with JWT verification OFF: the app calls it without signing in
-// (the test copy never signs in), and "dispatch" is guarded by CRON_SECRET.
+// (the test copy never signs in). "dispatch" is guarded by the cron secret:
+// the cron job reads it from the vault (rest_alert_cron) and sends it, and
+// this checks it against the vault through rest_alert_cron_ok(), which only
+// the service role can call. One copy, made by the database, never pasted.
 //
 // Secrets (Edge Functions > Secrets): VAPID_PRIVATE_KEY (the private JWK,
-// one line of JSON), VAPID_SUBJECT (mailto:you@example.com), CRON_SECRET.
+// one line of JSON), VAPID_SUBJECT (mailto:you@example.com).
 // SUPABASE_URL and the service key are provided by Supabase.
 
 import { createClient } from "jsr:@supabase/supabase-js@2";
@@ -38,8 +41,9 @@ Deno.serve(async (req) => {
   try { b = await req.json(); } catch { return json({ error: "bad json" }, 400); }
 
   if (b.action === "dispatch") {
-    const secret = Deno.env.get("CRON_SECRET");
-    if (!secret || req.headers.get("x-cron-secret") !== secret) return json({ error: "not allowed" }, 401);
+    const given = req.headers.get("x-cron-secret") ?? "";
+    const { data: ok, error } = await db.rpc("rest_alert_cron_ok", { s: given });
+    if (error || ok !== true) return json({ error: "not allowed" }, 401);
     return json(await dispatch());
   }
 
