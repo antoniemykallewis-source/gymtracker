@@ -639,6 +639,42 @@ def main():
         check(not [e for e in errors if 'boom' not in e], 'no JS errors (stats): %s' % errors[:3])
         ctx.close()
 
+        # ---------- the calm pass: quiet until something happens ----------
+        ctx, pg, errors, _ = new_page(b)
+        pg.goto(url); pg.wait_for_timeout(700)
+        J = pg.evaluate
+        J("S.tips={train:1}; S.tab='train'; S.week=3; S.day=days()[2].id; S.idx=0; save(); renderAll();"); pg.wait_for_timeout(450)
+        check(J("$('gauge').classList.contains('idle') && getComputedStyle($('gauge')).display==='none'"), 'the gauge stays out of the way until a set is logged')
+        cl = J("document.querySelector('.view .count').textContent")
+        check(cl.startswith('1/') and '×' in cl and 'RPE' in cl and 'SUPERSET' not in cl, 'the count line reads 1/N, sets×reps, RPE, rest: %s' % cl)
+        check(J("!!$('noteAdd') && $('inN').hidden"), 'an empty note folds into Add a note')
+        J("$('noteAdd').click()"); pg.wait_for_timeout(150)
+        check(J("!$('noteAdd') && !$('inN').hidden && document.activeElement===$('inN')"), 'Add a note opens the box with the cursor in it')
+        PRINT = """new Promise(res=>{ lastCallKey=''; renderAll(); const el=$('callBtn').querySelector('.call-v'); const end=el.textContent;
+            requestAnimationFrame(()=>requestAnimationFrame(()=>{ const mid=el.textContent; setTimeout(()=>res([end,mid,el.textContent]),520); })); })"""
+        pr = J(PRINT)
+        check(pr[0] != pr[1] and pr[2] == pr[0], 'the call prints in: digits run, then land on the real numbers: %s' % pr)
+        J("$('fx').innerHTML=''; fillRow(nextOpenRow(-1),95,10,true); stopTimer();"); pg.wait_for_timeout(60)
+        check(J("$('fx').children.length")>0, 'a best yet throws a small burst')
+        pg.wait_for_timeout(500)
+        check(J("!!document.querySelector('#liftTitle .pbtag')") and J("$('liftTitle').classList.contains('beat')"), 'a best yet lands the gold tag on the name')
+        check(J("!$('gauge').classList.contains('idle')") and J("$('dL').textContent").startswith('over '), 'the gauge shows up and says what it beat, not best yet twice: %s' % J("$('dL').textContent"))
+        check(J("document.querySelectorAll('.setrow.done').length")==1, 'the logged set is marked done')
+        pg.wait_for_timeout(1700)
+        check(J("getComputedStyle($('liftTitle'),'::after').opacity")=='0', 'the line under the name sweeps in, then gets out of the way')
+        # reduce motion: the same news, no movement
+        pg.emulate_media(reduced_motion='reduce')
+        J("S.idx=1; save(); renderAll();"); pg.wait_for_timeout(300)
+        pr = J(PRINT)
+        check(pr[0] == pr[1] == pr[2], 'with Reduce Motion on, the call just appears: %s' % pr)
+        J("""$('fx').innerHTML=''; const bb=bestBefore(S.day,CUR.ex.id,S.week)||100;
+             fillRow(nextOpenRow(-1),Math.ceil(bb/5)*5+20,10,true); stopTimer();"""); pg.wait_for_timeout(60)
+        check(J("$('fx').children.length")==0 and J("!!document.querySelector('#liftTitle .pbtag')"), 'with Reduce Motion on, a best yet still shows the tag, without the burst')
+        check(J("getComputedStyle(document.querySelector('.view .count')).animationName")=='none', 'with Reduce Motion on, nothing animates')
+        pg.emulate_media(reduced_motion='no-preference')
+        check(not errors, 'no JS errors (calm pass): %s' % errors[:3])
+        ctx.close()
+
         # ---------- personal plan stays account-only ----------
         ctx, pg, errors, _ = new_page(b)
         pg.goto(url); pg.wait_for_timeout(600)

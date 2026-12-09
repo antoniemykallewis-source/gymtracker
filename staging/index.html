@@ -891,6 +891,122 @@ body.padon .toast{bottom:calc(var(--safe-b) + var(--pad-h) + 16px)}
    toggles, so a hidden one is flipped inside each tap. Harmless elsewhere. */
 .hap{position:fixed;left:-200px;top:0;width:1px;height:1px;opacity:0;pointer-events:none}
 
+
+/* ========================= CALM PASS (Dec 2026) =========================
+   One loud thing per screen. Lime is the action, gold is a record, orange
+   is a warning. Everything else is ink and paper, so the phase colours only
+   live in the band at the top and its dot. Surfaces group things instead of
+   outlines, fewer boxes inside boxes. Motion: everything you press answers,
+   a logged set stamps, numbers roll, a best yet gets its moment.           */
+.bar-b{color:var(--dim)}
+.bar-b i{background:var(--phase)}
+.daybtn{border-color:transparent;background:var(--ink-2)}
+.daybtn[aria-selected="true"]{border-color:var(--lime)}
+/* the lifts of the day: a progress line, not a row of lime blocks */
+.lifts{gap:4px;margin-top:14px}
+.lp{height:5px;border:0;border-radius:3px;background:var(--ink-4);color:transparent;font-size:0;overflow:visible}
+.lp::before{inset:-20px -2px}
+.lp[data-state="part"]{background:rgba(223,255,0,.38)}
+.lp[data-state="done"]{background:var(--lime)}
+.lp[data-state="here"]{background:var(--paper);transform:scaleY(1.6)}
+.lp.ss::after{right:-4px;width:4px;height:5px;margin-top:-2.5px;border-radius:2px}
+/* one quiet line above the name */
+.count{letter-spacing:.07em;margin-bottom:12px}
+.count .sep{margin:0 8px}
+.count .tempo{font-family:'Archivo',sans-serif;font-style:normal;font-size:calc(14px*var(--ts));line-height:1.45;color:var(--dim);margin-top:6px}
+/* the call: the one card on the screen */
+.callwrap{margin:22px 0 14px;gap:8px}
+.call{border:0;border-left:3px solid var(--tone,var(--dim));background:var(--ink-2);padding:13px 14px 14px 15px;row-gap:7px}
+.call-v{font-size:calc(21px*var(--ts2));letter-spacing:-.02em;font-variant-numeric:tabular-nums}
+.call-h{font-family:'Archivo',sans-serif;font-weight:600;font-stretch:100%;text-transform:none;letter-spacing:0;
+  font-size:calc(15px*var(--ts));line-height:1.3;white-space:normal;color:var(--paper)}
+.use{flex-basis:72px}
+.callx-in{border:0;margin:-14px 0 14px;padding:2px 15px 6px 18px}
+.tone-deload{--tone:var(--paper)} .tone-new{--tone:var(--dim)}
+.read-note{color:var(--dim)}
+.rset{border-color:var(--rule)}
+/* the gauge stays out of the way until there is something to compare */
+.gauge2{margin:0 0 16px}
+.gauge2.idle{display:none}
+.gauge2.show{animation:fadeup .35s var(--ease)}
+.g2track{height:4px;border-radius:2px;overflow:hidden}
+.g2notch{top:-3px;bottom:-3px}
+/* sets: no frame, filled cells, round checks */
+.setcard{border:0;background:none;padding:2px 0 0}
+.sethead{border-bottom:0;padding-bottom:6px}
+.setrow{border-bottom:0;padding:5px 0}
+.setrow input{background:var(--ink-2);border-color:transparent}
+.setrow input:focus{border-color:var(--lime);box-shadow:none}
+.setrow.done input{border-color:transparent}
+.setrow.next input{box-shadow:inset 0 0 0 1px rgba(223,255,0,.32)}
+.ghost{border-color:transparent}
+button.ghost{color:var(--dim);background:none}
+button.ghost:active{background:var(--ink-2);border-color:transparent;color:var(--paper)}
+.ck{border-radius:50%;position:relative}
+.setrow.warm .setno,.setrow.warm.done .setno{color:var(--faint)}
+.setrow.warm input{border-color:transparent}
+.setrow.warm.done .ck{background:var(--ink-4);border-color:var(--ink-4);color:var(--paper)}
+.setno.sk-d,.setrow.done .setno.sk-d,.rset .sk-d{color:var(--paper)}
+.setctl{margin-top:10px}
+.setctl .chip{border-color:transparent;background:var(--ink-2)}
+.hist{border:0}
+.rpe button{border-color:transparent;background:var(--ink-2)}
+.rpe button[data-rx="1"]{border-color:var(--rule-2);border-style:dashed}
+.rpe button[aria-pressed="true"]{border-color:var(--lime)}
+.notewrap textarea{border-color:transparent}
+.note-add{min-height:44px;color:var(--dim);font-size:calc(14px*var(--ts));text-decoration:underline;text-underline-offset:3px;text-align:left}
+.dk{border-width:1px}
+.dk-next{border-width:2px}
+/* the violet asides go neutral */
+.notice{border-left-color:var(--paper);background:var(--ink-2);color:var(--dim)}
+.gate-lede{color:var(--dim)}
+.syncdot.syncing{background:var(--lime)}
+.plan-edit{color:var(--dim)}
+.subline{font-family:'Instrument Serif',Georgia,serif;font-style:italic;font-size:20px;color:var(--dim);margin:16px 0 24px;max-width:24ch}
+/* fewer frames on the other screens too */
+.panel{border-color:transparent;background:var(--ink-2)}
+.stat{border-color:transparent;background:var(--ink-2)}
+.heat{border-color:transparent;background:var(--ink-2)}
+/* segmented controls: one style, chosen one in lime */
+.vseg{border:0;gap:6px}
+.vseg button{background:var(--ink-2)}
+.vseg button[aria-selected="true"]{background:var(--lime);color:var(--ink)}
+.seg button{border-color:transparent;background:var(--ink-2)}
+.seg button[aria-pressed="true"]{border-color:var(--lime)}
+.plan{border-color:transparent;background:var(--ink-2)}
+.plan.on{border-color:var(--lime)}
+.lsearch{border-color:transparent}
+.lsearch:focus{border-color:var(--lime)}
+.trend{border-color:transparent;background:var(--ink-2)}
+.segsm{border-color:transparent;background:var(--ink-2)}
+.bwin{border-color:transparent;background:var(--ink-2)}
+.pick{border-color:transparent;background:var(--ink-2)}
+.pick-own{border-color:var(--rule-2);background:none}
+
+/* ------------------------------ motion ------------------------------ */
+/* everything you press answers */
+.chip,.seg button,.lib-row,.opt,.pick,.plan-new,.hist-t,.note-add,.gate-alt,.gate-btn,.sumfoot button{transition:transform .12s var(--ease),background .16s,border-color .16s,color .16s}
+.chip:active,.seg button:active,.opt:active,.pick:active,.plan-new:active,.gate-alt:active,.gate-btn:active,.sumfoot button:active{transform:scale(.97)}
+.lib-row:active,.hist-t:active{transform:scale(.99);background:var(--ink-2)}
+/* a logged set stamps: the check lands and a ring goes out from it */
+.setrow.just .ck{animation:ckstamp .42s var(--snap)}
+.setrow.just .ck::after{content:'';position:absolute;inset:-1px;border-radius:50%;border:2px solid var(--lime);animation:ckring .55s var(--ease) forwards;pointer-events:none}
+.setrow.warm.just .ck::after{border-color:var(--paper)}
+@keyframes ckstamp{0%{transform:scale(.55)}55%{transform:scale(1.14)}100%{transform:scale(1)}}
+@keyframes ckring{0%{opacity:.9;transform:scale(1)}100%{opacity:0;transform:scale(1.9)}}
+.setrow.just input{animation:settle .38s var(--ease)}
+@keyframes settle{0%{transform:translateY(-3px)}100%{transform:none}}
+/* numbers roll in when they change */
+.roll{display:inline-block;animation:roll .36s var(--ease)}
+@keyframes roll{from{transform:translateY(60%);opacity:0}to{transform:none;opacity:1}}
+/* rest is up: a ring goes out from the clock */
+.dk-rest::after{content:'';position:absolute;inset:-2px;border-radius:50%;border:2px solid var(--lime);opacity:0;pointer-events:none}
+.dock.hit .dk-rest::after{animation:ckring .7s var(--ease)}
+.sheet{transition-timing-function:cubic-bezier(.2,.9,.25,1.05)}
+/* beating last week: the line sweeps under the name, then gets out of the way */
+.display.beat::after{animation:sweepin .55s var(--ease) forwards,linefade .6s ease 1.4s forwards}
+@keyframes linefade{to{opacity:0}}
+
 @media(min-width:412px){
   .setrow input{height:52px;font-size:19px}
   .wkgrid{grid-template-columns:170px repeat(12,66px)}
@@ -2847,12 +2963,11 @@ const inputEl=(i,f)=>$('setBox')?$('setBox').querySelector('input[data-i="'+i+'"
 
 function countLine(ex,d){
   const g=ssRange(S.idx);
-  return '<div class="count">LIFT <b>'+pad2(S.idx+1)+'</b> OF '+pad2(d.exercises.length)+
-    '<span class="sep">/</span>'+esc(d.tab).toUpperCase()+
-    (g[1]>g[0]?'<span class="sep">/</span><em class="ss">SUPERSET '+(S.idx-g[0]+1)+' OF '+(g[1]-g[0]+1)+'</em>':'')+
-    '<span class="sep">/</span><em>'+setsFor(ex)+'×'+esc(ex.reps)+(ex.amrap==='last'?'+':'')+(kindOf(ex)==='time'?'s':'')+'</em>'+
-    '<span class="sep">/</span>RPE <em>'+rpeFor(ex)+'</em>'+
-    '<span class="sep">/</span><em>'+esc(ex.rest)+'</em>'+
+  return '<div class="count"><b>'+(S.idx+1)+'</b>/'+d.exercises.length+
+    (g[1]>g[0]?'<span class="sep">·</span><em class="ss">SUPERSET '+(S.idx-g[0]+1)+' OF '+(g[1]-g[0]+1)+'</em>':'')+
+    '<span class="sep">·</span><em>'+setsFor(ex)+'×'+esc(ex.reps)+(ex.amrap==='last'?'+':'')+(kindOf(ex)==='time'?'s':'')+'</em>'+
+    '<span class="sep">·</span>RPE <em>'+rpeFor(ex)+'</em>'+
+    '<span class="sep">·</span><em>'+esc(ex.rest)+'</em>'+
     (ex.tempo?'<span class="tempo">'+esc(ex.tempo)+'</span>':'')+'</div>';
 }
 
@@ -2958,7 +3073,8 @@ function renderLift(dir){
       '<span class="hint">'+esc(PHASE[S.week].rpe)+' this week</span></div>'+
       '<div class="rpe" id="rpe"></div></div>'+
 
-    '<div class="notewrap"><textarea id="inN" placeholder="Bar speed, cues, anything worth knowing next week">'+
+    '<div class="notewrap">'+((e.note||'').trim()?'':'<button class="note-add" id="noteAdd">Add a note</button>')+
+      '<textarea id="inN" placeholder="Bar speed, cues, anything worth knowing next week"'+((e.note||'').trim()?'':' hidden')+'>'+
       esc(e.note||'')+'</textarea></div>'+
   '</div>';
 
@@ -2976,6 +3092,8 @@ function renderLift(dir){
     rpeBox.appendChild(b);
   });
 
+  const ck='k'+S.week+'|'+S.day+'|'+ex.id;
+  if(lastCallKey!==ck){ lastCallKey=ck; printIn($('callBtn').querySelector('.call-v')); }
   /* the call strip opens to the why, last time and the plate math */
   $('callBtn').onclick=()=>{
     const open=$('callx').classList.toggle('open');
@@ -3037,6 +3155,7 @@ function renderLift(dir){
   if(ht) ht.onclick=()=>{ const open=$('histB').classList.toggle('open'); ht.setAttribute('aria-expanded',open?'true':'false'); buzz(6); };
 
   $('inN').oninput=ev=>{ e.note=ev.target.value; e.t=Date.now(); save(); };
+  if($('noteAdd')) $('noteAdd').onclick=()=>{ $('noteAdd').remove(); $('inN').hidden=false; $('inN').focus(); buzz(6); };
 
   paintGauge(ex,prev,e); paintPlates(ex,e); fitAll(); watchTitle(); markNext();
   const lt=$('liftTitle');
@@ -3142,7 +3261,7 @@ function commitRow(i,advance){
   if(!wasPB && isPB(S.day,CUR.ex.id,S.week)){
     const ck=row?row.querySelector('.ck'):null;
     if(ck){ const r=ck.getBoundingClientRect(); burstAt(r.left+r.width/2,r.top+r.height/2); }
-    toast('Best yet on '+CUR.ex.name,true); track('best_yet',{lib:CUR.ex.lib||'own'});
+    pbLand(); toast('Best yet on '+CUR.ex.name,true); track('best_yet',{lib:CUR.ex.lib||'own'});
   }
   const auto=S.timerMode==='auto';
   const ss=advance!==false?ssAfterLog(S.idx):{go:null,rest:true};
@@ -3340,12 +3459,17 @@ function paintGauge(ex,prev,e){
   const best=bestBefore(S.day,ex.id,S.week);
   const pb=now>0&&best>0&&now>best;
   const wasBeat=fill.classList.contains('beat')||fill.classList.contains('pb');
+  const wasIdle=g.classList.contains('idle');
+  g.classList.toggle('idle',!now);
+  if(now&&wasIdle){ g.classList.remove('show'); void g.offsetWidth; g.classList.add('show'); }
+  const dN0=dN.textContent;
+  setTimeout(()=>{ if(dN.textContent!==dN0&&now) rollIt(dN); },0);
 
   if(!before){
     notch.style.left='-3px';
     fill.style.width=now?'100%':'0%';
     fill.className='g2fill'+(now?' beat':'');
-    gL.textContent=now?(kindOf(ex)==='time'?'Best hold ':'Est. 1RM ')+fmtS(ex,now)+' · baseline':'First time on this lift';
+    gL.textContent=now?'Baseline · the number to beat':'First time on this lift';
     dN.textContent=now?fmtS(ex,now):'—'; dN.className=now?'':'flat';
     dL.textContent=now?scoreLbl(ex):'log a set';
     return;
@@ -3355,14 +3479,14 @@ function paintGauge(ex,prev,e){
   fill.style.width=Math.min(100,(now/max)*100)+'%';
   const beat=now>before;
   fill.className='g2fill'+(pb?' pb':(beat?' beat':''));
-  gL.textContent='vs '+wkShort(prev)+(prev.e&&prev.e.d?' · '+fmtShort(prev.e.d):'')+' · '+fmtS(ex,before)+' '+scoreLbl(ex)+(now?' → '+fmtS(ex,now):'');
+  gL.textContent='vs '+wkShort(prev)+' · '+fmtS(ex,before)+' '+scoreLbl(ex)+(now?' → '+fmtS(ex,now):'');
   if(beat&&!wasBeat){
     g.classList.add('flash'); setTimeout(()=>g.classList.remove('flash'),520);
     const t=$('liftTitle'); if(t){ t.classList.remove('beat'); void t.offsetWidth; t.classList.add('beat'); t.classList.toggle('pbgold',pb); }
   }
   const diff=now-before;
   if(!now){ dN.textContent='—'; dN.className='flat'; dL.textContent='log a set'; }
-  else if(pb){ dN.textContent='+'+fmtS(ex,diff); dN.className='pb'; dL.textContent='best yet'; }
+  else if(pb){ dN.textContent='+'+fmtS(ex,diff); dN.className='pb'; dL.textContent='over '+wkShort(prev); }
   else if(diff>0){ dN.textContent='+'+fmtS(ex,diff); dN.className=''; dL.textContent='over '+wkShort(prev); }
   else if(diff===0){ dN.textContent='='; dN.className='flat'; dL.textContent='matched '+wkShort(prev); }
   else { dN.textContent=fmtS(ex,diff); dN.className='flat'; dL.textContent='under '+wkShort(prev); }
@@ -3399,10 +3523,29 @@ function histHTML(ex){
 }
 const HIST_ALL='<button class="hist-all" id="histAll">Every time, any plan · form cue</button>';
 
-/* a best yet: lime, gold and violet scatter from where the tap happened */
+const calmMotion=()=>!!(window.matchMedia&&matchMedia('(prefers-reduced-motion:reduce)').matches);
+/* a number that changed rolls up into place */
+function rollIt(el){ if(!el||calmMotion()) return; el.classList.remove('roll'); void el.offsetWidth; el.classList.add('roll'); }
+/* the call prints in: digits run for a beat, then land, like the receipt */
+let lastCallKey='';
+function printIn(el){
+  if(!el||calmMotion()) return;
+  const end=el.textContent; if(!/\d/.test(end)) return;
+  const t0=performance.now(), dur=360;
+  const step=t=>{ const p=Math.min(1,(t-t0)/dur); let i=0;
+    el.textContent=end.replace(/\d/g,c=>{ i++; return p>=1||(i/(end.length+1))<p*1.4-0.25?c:String(Math.floor(Math.random()*10)); });
+    if(p<1) requestAnimationFrame(step); else el.textContent=end; };
+  requestAnimationFrame(step);
+}
+/* a best yet while you lift: the gold tag lands on the name */
+function pbLand(){
+  const t=$('liftTitle'); if(!t||t.querySelector('.pbtag')) return;
+  const tag=document.createElement('span'); tag.className='pbtag'; tag.textContent='Best yet'; t.appendChild(tag);
+}
+/* a best yet: lime, gold and paper scatter from where the tap happened */
 function burstAt(x,y){
-  if(window.matchMedia&&matchMedia('(prefers-reduced-motion:reduce)').matches) return;
-  const fx=$('fx'); const cols=['var(--lime)','var(--gold)','var(--violet)','var(--paper)'];
+  if(calmMotion()) return;
+  const fx=$('fx'); const cols=['var(--lime)','var(--gold)','var(--gold)','var(--paper)'];
   for(let k=0;k<18;k++){
     const i=document.createElement('i');
     const a=Math.random()*Math.PI*2, d=60+Math.random()*110;
@@ -3586,7 +3729,7 @@ function renderBoard(){
 
   $('main').innerHTML='<div class="view"><div class="count">WEEK '+pad2(S.week)+'<span class="sep">/</span>VOLUME</div>'+
     '<h1 id="liftTitle" class="display">Board</h1>'+
-    '<p class="serif" style="font-size:20px;color:var(--violet);margin:16px 0 24px;max-width:24ch">'+
+    '<p class="subline">'+
       'Sets you actually did, not sets the plan asked for.</p>'+
     '<div class="stats">'+
       '<div class="stat"><div class="v" data-to="'+st.sets+'">0</div><span class="k">sets logged</span></div>'+
@@ -3641,7 +3784,7 @@ function renderTrends(){
   }));
   $('main').innerHTML='<div class="view"><div class="count">WHOLE BLOCK<span class="sep">/</span>MAIN LIFTS</div>'+
     '<h1 id="liftTitle" class="display">Trends</h1>'+
-    '<p class="serif" style="font-size:20px;color:var(--violet);margin:16px 0 24px;max-width:24ch">'+
+    '<p class="subline">'+
       'A direction to watch, not a number to test.</p>'+
     (any?cards:'<p style="color:var(--faint)">No lifts are marked as main lifts yet.</p>')+'</div>';
   fitAll(); watchTitle();

@@ -7,7 +7,7 @@
    - Requests to other sites (Supabase, analytics) always go to the network.
    - Shows the lock-screen rest alert the server pushes when the clock
      runs out, and a tap on it opens the app. */
-const VERSION = '2026.12.08-11';
+const VERSION = '2026.12.09-1';
 const CACHE = 'receipts-' + VERSION;
 const SHELL = [
   './', './index.html', './manifest.webmanifest',
