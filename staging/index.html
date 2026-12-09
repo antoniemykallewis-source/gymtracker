@@ -492,6 +492,9 @@ body.timing .pad-time{display:flex}
   padding:18px 16px;margin-bottom:11px;transition:border-color .16s,background .16s}
 .pick:active{border-color:var(--lime);background:var(--ink-2)}
 .gate-note{font-size:calc(13.5px*var(--ts));line-height:1.55;color:var(--faint);margin:18px 0 0}
+.gate-link{display:block;margin:6px 0 0 auto;min-height:44px;padding:0 2px;color:var(--dim);
+  font-size:calc(13.5px*var(--ts));text-decoration:underline;text-underline-offset:3px}
+.gate-link:disabled{opacity:.5}
 .gate-err{font-size:calc(13.5px*var(--ts));color:var(--orange);margin-top:14px;min-height:18px}
 .syncdot{width:8px;height:8px;border-radius:50%;background:var(--faint);flex:0 0 auto}
 .syncdot.ok{background:var(--lime)}
@@ -4982,12 +4985,29 @@ function paintSync(){
    built-in mail sender is capped at 2 messages an hour for the entire
    project, and since June 2026 free projects cannot edit the email
    templates without custom SMTP. Three people signing up would break it.
-   Password auth sends no email at all, so none of that applies. Add SMTP
-   later and we can turn on reset-by-email.                              */
-function showGate(mode){
+   Password auth sends no email to sign up. The one email is the password
+   reset, which needs custom SMTP on the project (Supabase only mails its
+   own team otherwise).
+   Modes: 'in' sign in, 'up' make an account, 'reset' set a new password
+   after the reset link signed you in. msg shows straight away (an old link). */
+
+/* A reset email links back here with #...type=recovery: supabase-js signs
+   in from it and tidies the address, so read the address first. An old or
+   used link comes back with an error instead.                            */
+const AUTH_HASH=(()=>{ try{ return String(location.hash||''); }catch(e){ return ''; } })();
+function readAuthHash(h){
+  const q=new URLSearchParams(String(h||'').replace(/^#/,''));
+  const err=q.get('error')||'', code=q.get('error_code')||'', desc=q.get('error_description')||'';
+  return { recovery:q.get('type')==='recovery'&&!err, expired:code==='otp_expired'||/expired|invalid/i.test(desc), error:err?(desc||err):'' };
+}
+const AUTH_LINK=readAuthHash(AUTH_HASH);
+const appHome=()=>location.origin+location.pathname.replace(/index\.html$/,'');
+
+function showGate(mode,msg){
   const g=$('gate'); if(!g) return;
-  mode = mode==='up' ? 'up' : 'in';
+  mode = mode==='up' ? 'up' : mode==='reset' ? 'reset' : 'in';
   g.classList.add('on');
+  if(mode==='reset'){ gateReset(g); return; }
   g.innerHTML =
     '<div class="gate-in">'+
       '<div class="gate-ring"></div>'+
@@ -4998,11 +5018,12 @@ function showGate(mode){
       '<input id="gEmail" class="gate-input" type="email" inputmode="email" autocomplete="email" placeholder="you@email.com">'+
       '<input id="gPass" class="gate-input" type="password" autocomplete="'+(mode==='up'?'new-password':'current-password')+'" placeholder="password">'+
       '<button class="gate-btn" id="gGo">'+(mode==='up'?'Create account':'Sign in')+'</button>'+
+      (mode==='in'?'<button class="gate-link" id="gForgot">Forgot password?</button>':'')+
       '<button class="gate-alt" id="gSwap">'+(mode==='up'?'I already have an account':'I need an account')+'</button>'+
-      '<p class="gate-note">'+(mode==='up'
-        ? 'Six characters or more. Use your password manager, because there is no reset email yet. Your log is tied to this account on every device you sign in on.'
+      '<p class="gate-note" id="gNote">'+(mode==='up'
+        ? 'Six characters or more. Forget it later and Forgot password on the sign-in screen emails you a link. Your log is tied to this account on every device you sign in on.'
         : 'Same email and password on your phone, tablet and laptop gets you the same log.')+'</p>'+
-      '<div class="gate-err" id="gErr"></div>'+
+      '<div class="gate-err" id="gErr">'+esc(msg||'')+'</div>'+
     '</div>';
 
   const err=m=>{ $('gErr').textContent=m||''; };
@@ -5010,6 +5031,23 @@ function showGate(mode){
   const pass =()=>($('gPass').value||'');
 
   $('gSwap').onclick=()=>showGate(mode==='up'?'in':'up');
+  if($('gForgot')) $('gForgot').onclick=async()=>{
+    if(!/.+@.+\..+/.test(email())) return err('Type your email above, then tap Forgot password.');
+    if(!sb) return err('Reset needs the internet. Try again when you are online.');
+    const b=$('gForgot'); b.disabled=true; b.textContent='Sending…'; err('');
+    try{
+      const {error}=await sb.auth.resetPasswordForEmail(email(),{redirectTo:appHome()});
+      if(error) throw error;
+      $('gNote').textContent='If that email has an account, a reset link is on its way. Open it on this device to set a new password.';
+      track('password_reset_sent');
+    }catch(e){
+      const m=(e&&e.message)||'';
+      err(/rate|seconds|too many/i.test(m)?'Too many tries. Give it a minute, then try again.'
+        :/not authori[sz]ed|smtp|sending/i.test(m)?'Reset emails are not switched on yet.'
+        :(m||'That did not work.'));
+    }
+    b.disabled=false; b.textContent='Forgot password?';
+  };
   $('gPass').onkeydown=e=>{ if(e.key==='Enter') $('gGo').click(); };
 
   $('gGo').onclick=async()=>{
@@ -5043,6 +5081,44 @@ function showGate(mode){
     }
   };
   $('gEmail').focus();
+}
+/* the reset link signed you in: pick a new password, or keep the old one */
+function gateReset(g){
+  g.innerHTML =
+    '<div class="gate-in">'+
+      '<div class="gate-ring"></div>'+
+      '<div class="lbl">'+esc(APP_EYEBROW)+'</div>'+
+      '<h1 class="display" style="margin:12px 0 0">'+esc(APP_NAME)+'</h1>'+
+      '<p class="gate-lede">New password, same log.</p>'+
+      '<div class="lbl" style="margin-bottom:10px">Set a new password</div>'+
+      '<input id="gNew" class="gate-input" type="password" autocomplete="new-password" placeholder="new password">'+
+      '<button class="gate-btn" id="gSave">Save new password</button>'+
+      '<button class="gate-alt" id="gKeep">Keep my old password</button>'+
+      '<p class="gate-note">Six characters or more. You stay signed in on this device.</p>'+
+      '<div class="gate-err" id="gErr"></div>'+
+    '</div>';
+  const err=m=>{ $('gErr').textContent=m||''; };
+  const done=async(msg)=>{ hideGate(); renderAll(); toast(msg); try{ await pull(); }catch(e){} if(needsChooser()) showChooser(); };
+  $('gNew').onkeydown=e=>{ if(e.key==='Enter') $('gSave').click(); };
+  $('gKeep').onclick=()=>done('Signed in');
+  $('gSave').onclick=async()=>{
+    const pw=$('gNew').value||'';
+    if(pw.length<6) return err('Password needs six characters or more.');
+    const b=$('gSave'); b.textContent='Saving…'; err('');
+    try{
+      const {error}=await sb.auth.updateUser({password:pw});
+      if(error) throw error;
+      track('password_reset_done');
+      done('Password updated');
+    }catch(e){
+      b.textContent='Save new password';
+      const m=(e&&e.message)||'';
+      err(/different|same/i.test(m)?'That is your old password. Pick a new one.'
+        :/session|expired|jwt/i.test(m)?'That link has run out. Sign in, or ask for a new reset link.'
+        :(m||'That did not work.'));
+    }
+  };
+  $('gNew').focus();
 }
 
 /* ---- first run: pick a plan ----
@@ -5353,14 +5429,17 @@ async function startAuth(){
     sess=data&&data.session?data.session:null;
   }catch(e){ sess=null; }
 
-  sb.auth.onAuthStateChange((_e,s)=>{
+  sb.auth.onAuthStateChange((e,s)=>{
     sess=s||null;
     if(sess) identifyOnce();
     if(!sess){ syncState='off'; showGate('in'); }
+    else if(e==='PASSWORD_RECOVERY') showGate('reset');
   });
 
-  if(sess){ hideGate(); renderAll(); await pull(); if(needsChooser()) showChooser(); }
-  else { renderAll(); showGate('in'); }
+  const oldLink=AUTH_LINK.error?'That reset link has run out or was already used. Type your email and tap Forgot password for a new one.':'';
+  if(sess&&AUTH_LINK.recovery){ renderAll(); showGate('reset'); }
+  else if(sess){ hideGate(); renderAll(); await pull(); if(needsChooser()) showChooser(); }
+  else { renderAll(); showGate('in',oldLink); }
   identifyOnce(); track('app_open',{signed_in:!!sess});
 }
 async function signOut(){

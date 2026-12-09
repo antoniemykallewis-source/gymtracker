@@ -505,6 +505,42 @@ def main():
         check(not errors, 'no JS errors (programs): %s' % errors[:3])
         ctx.close()
 
+        # ---------- password reset ----------
+        ctx, pg, errors, _ = new_page(b)
+        pg.goto(url); pg.wait_for_timeout(700)
+        J = pg.evaluate
+        J("""window.__reset=[]; window.__resetErr=null; pull=async()=>{};
+            sb={auth:{
+              resetPasswordForEmail:async(e,o)=>{ window.__reset.push({e:e,o:o}); return {error:window.__resetErr}; },
+              updateUser:async(o)=>{ window.__reset.push({pw:o.password}); return {data:{},error:null}; } }};""")
+        J("showGate('up')"); pg.wait_for_timeout(150)
+        check('no reset email' not in J("document.getElementById('gate').textContent") and not J("!!document.getElementById('gForgot')"), 'making an account no longer says there is no reset, and has no Forgot link')
+        J("showGate('in')"); pg.wait_for_timeout(150)
+        check(J("!!document.getElementById('gForgot')"), 'sign in has Forgot password')
+        J("document.getElementById('gForgot').click()"); pg.wait_for_timeout(200)
+        check('Type your email' in J("document.getElementById('gErr').textContent") and not J("window.__reset.length"), 'Forgot password asks for the email first')
+        J("document.getElementById('gEmail').value='me@example.com'; document.getElementById('gForgot').click()"); pg.wait_for_timeout(300)
+        rs = J("window.__reset")
+        check(len(rs)==1 and rs[0]['e']=='me@example.com' and rs[0]['o']['redirectTo'].endswith('/staging/') and 'on its way' in J("document.getElementById('gNote').textContent"),
+              'it sends the reset email with a link back to the app: %s' % rs[:1])
+        J("window.__resetErr={message:'Email address not authorized'}; document.getElementById('gForgot').click()"); pg.wait_for_timeout(300)
+        check('not switched on' in J("document.getElementById('gErr').textContent"), 'if the server cannot send email yet, it says so plainly')
+        J("window.__resetErr=null; window.__reset.length=0; showGate('reset')"); pg.wait_for_timeout(150)
+        check(J("!!document.getElementById('gNew') && !!document.getElementById('gKeep')"), 'the reset link opens Set a new password')
+        J("document.getElementById('gNew').value='abc'; document.getElementById('gSave').click()"); pg.wait_for_timeout(200)
+        check('six characters' in J("document.getElementById('gErr').textContent") and not J("window.__reset.length"), 'a short new password is refused')
+        J("document.getElementById('gNew').value='newpass1'; document.getElementById('gSave').click()"); pg.wait_for_timeout(400)
+        check(J("window.__reset.length===1 && window.__reset[0].pw==='newpass1'") and J("!document.getElementById('gate').classList.contains('on')") and 'Password updated' in J("document.getElementById('toast').textContent"),
+              'saving sets the new password and lets you in')
+        rh = J("[readAuthHash('#access_token=x&refresh_token=y&type=recovery'), readAuthHash('#error=access_denied&error_code=otp_expired&error_description=Email+link+is+invalid+or+has+expired'), readAuthHash('')]")
+        check(rh[0]['recovery'] and not rh[0]['error'] and not rh[1]['recovery'] and rh[1]['expired'] and rh[1]['error'] and not rh[2]['recovery'] and not rh[2]['error'],
+              'the app reads a reset link, and an old one: %s' % rh)
+        J("showGate('in','That reset link has run out')"); pg.wait_for_timeout(150)
+        check('run out' in J("document.getElementById('gErr').textContent"), 'an old link says so on the sign-in screen')
+        J("hideGate()")
+        check(not errors, 'no JS errors (password reset): %s' % errors[:3])
+        ctx.close()
+
         # ---------- lock-screen alerts, usage stats, crash reports ----------
         SPY = """(()=>{ window.__sent=[]; const of=window.fetch;
             window.fetch=(u,o)=>{ const s=String(u);
