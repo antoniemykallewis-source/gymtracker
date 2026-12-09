@@ -6,9 +6,14 @@
      when the lifter taps it, never mid-set.
    - Requests to other sites (Supabase, analytics) always go to the network.
    - Shows the lock-screen rest alert the server pushes when the clock
-     runs out, and a tap on it opens the app. */
-const VERSION = '2026.12.09-1';
-const CACHE = 'receipts-' + VERSION;
+     runs out, and a tap on it opens the app.
+   - The live app and the test copy (staging/) share one website, so each
+     names its cache after itself and only ever clears its own old ones,
+     and the live worker leaves the test copy's pages alone. */
+const VERSION = '2026.12.09-2';
+const SCOPE = new URL(self.registration.scope).pathname;
+const TAG = /\/staging\/$/.test(SCOPE) ? 'staging' : 'live';
+const CACHE = 'receipts-' + TAG + '-' + VERSION;
 const SHELL = [
   './', './index.html', './manifest.webmanifest',
   './icon-192.png', './icon-512.png', './apple-touch-icon.png',
@@ -29,7 +34,7 @@ self.addEventListener('install', e => {
 
 self.addEventListener('activate', e => {
   e.waitUntil(caches.keys()
-    .then(keys => Promise.all(keys.filter(k => k.startsWith('receipts-') && k !== CACHE).map(k => caches.delete(k))))
+    .then(keys => Promise.all(keys.filter(k => k !== CACHE && (k.startsWith('receipts-' + TAG + '-') || /^receipts-\d/.test(k))).map(k => caches.delete(k))))
     .then(() => self.clients.claim()));
 });
 
@@ -42,6 +47,7 @@ self.addEventListener('fetch', e => {
   if (req.method !== 'GET') return;
   const url = new URL(req.url);
   if (url.origin !== self.location.origin) return;
+  if (TAG === 'live' && url.pathname.startsWith(SCOPE + 'staging/')) return;
   if (req.mode === 'navigate') {
     e.respondWith(caches.open(CACHE)
       .then(c => c.match('./index.html'))

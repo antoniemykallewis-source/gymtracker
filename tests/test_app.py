@@ -92,6 +92,7 @@ def main():
         ctx.set_offline(False)
 
         # ---------- update hand-off ----------
+        J("Promise.all([caches.open('receipts-live-2026.01.01-1'),caches.open('receipts-2026.01.01-1')]).then(()=>1)")
         swp = os.path.join(tmp, 'staging', 'sw.js')
         src = open(swp).read()
         open(swp, 'w').write(src.replace("const VERSION = '", "const VERSION = 'next-"))
@@ -101,6 +102,9 @@ def main():
             pg.tap('#updGo')
         pg.wait_for_timeout(800)
         check(J("caches.keys().then(k=>k.some(x=>x.includes('next-')))"), 'tapping Update swaps to the new version')
+        ck = J("caches.keys()")
+        check('receipts-live-2026.01.01-1' in ck and 'receipts-2026.01.01-1' not in ck and all(k.startswith('receipts-staging-') or k.startswith('receipts-live-') for k in ck),
+              'the test copy clears only its own old caches, never the live app’s: %s' % ck)
         check(not errors, 'no JS errors: %s' % errors[:3])
         ctx.close()
 
@@ -673,6 +677,170 @@ def main():
         check(J("getComputedStyle(document.querySelector('.view .count')).animationName")=='none', 'with Reduce Motion on, nothing animates')
         pg.emulate_media(reduced_motion='no-preference')
         check(not errors, 'no JS errors (calm pass): %s' % errors[:3])
+        ctx.close()
+
+        # ---------- release rehearsal: the live copy and the test copy side by side ----------
+        for f_ in os.listdir(os.path.join(tmp, 'staging')):
+            src_, dst_ = os.path.join(tmp, 'staging', f_), os.path.join(tmp, f_)
+            (shutil.copytree(src_, dst_, dirs_exist_ok=True) if os.path.isdir(src_) else shutil.copy(src_, dst_))
+        live_html = os.path.join(tmp, 'index.html')
+        html_ = open(live_html).read().replace('<title>', '<title data-live="1">', 1)
+        open(live_html, 'w').write(html_)
+        ctx = b.new_context(viewport={'width': 393, 'height': 852}, is_mobile=True, has_touch=True)
+        ctx.route('**/*', lambda r: r.continue_() if r.request.url.startswith(base) else r.abort())
+        pg = ctx.new_page(); errors = []; pg.on('pageerror', lambda e: errors.append(str(e)))
+        J = pg.evaluate
+        pg.goto(base + '/'); pg.wait_for_timeout(1500); pg.reload(); pg.wait_for_timeout(1200)
+        check(J("!!navigator.serviceWorker.controller && STAGE===false && !!document.querySelector('title[data-live]')"), 'release rehearsal: the live copy runs its own worker, not as the test copy')
+        pg.goto(url); pg.wait_for_timeout(1500)
+        check(J("STAGE===true && !document.querySelector('title[data-live]')"), 'the live worker leaves the test copy alone: /staging/ is the test copy, never the live page from cache')
+        pg.reload(); pg.wait_for_timeout(1500)
+        ck = J("caches.keys()")
+        check(any(k.startswith('receipts-live-') for k in ck) and any(k.startswith('receipts-staging-') for k in ck), 'the live app and the test copy keep separate caches side by side: %s' % ck)
+        pg.goto(base + '/'); pg.wait_for_timeout(1000)
+        check(J("!!navigator.serviceWorker.controller && !!document.querySelector('title[data-live]')"), 'and the live copy still opens from its own cache')
+        check(not errors, 'no JS errors (release rehearsal): %s' % errors[:3])
+        ctx.close()
+
+        # ---------- the Story receipt and the share sheet ----------
+        ctx, pg, errors, _ = new_page(b)
+        pg.goto(url); pg.wait_for_timeout(700)
+        J = pg.evaluate
+        J("S.tips={train:1}; S.tab='train'; S.week=3; S.day=days()[0].id; S.idx=0; save(); renderAll(); showSummary();"); pg.wait_for_timeout(1800)
+        check(J("!!$('sumShare') && !$('sumCopy')"), 'the receipt foot is Share and the next day, Copy moved into the share sheet')
+        check(J("!!(receiptFiles.story&&receiptFiles.post) && receiptFiles.story.type==='image/png' && /-story\\.png$/.test(receiptFiles.story.name)"), 'both share images are built while the receipt prints')
+        dims = J("Promise.all([createImageBitmap(receiptFiles.story),createImageBitmap(receiptFiles.post)]).then(a=>a.map(x=>[x.width,x.height]))")
+        check(dims[0] == [1080, 1920], 'the Story is 1080 x 1920, the size Instagram Stories fill: %s' % dims[0])
+        check(dims[1][0] == 1080 and dims[1][1] > 1000, 'the plain receipt is 1080 wide: %s' % dims[1])
+        px = J("""createImageBitmap(receiptFiles.story).then(bm=>{ const c=document.createElement('canvas'); c.width=1080; c.height=1920; const x=c.getContext('2d'); x.drawImage(bm,0,0);
+            const at=(a,b)=>Array.from(x.getImageData(a,b,1,1).data).slice(0,3);
+            const band=x.getImageData(200,1430,680,90).data; let lime=0; for(let i=0;i<band.length;i+=4){ if(band[i]>200&&band[i+1]>230&&band[i+2]<80) lime++; }
+            return {corner:at(4,4), mid:at(540,800), lime:lime}; })""")
+        check(px['corner'] == [11, 11, 11] and min(px['mid']) > 200 and px['lime'] > 2000, 'the Story is paper on ink with the app name in lime under it: %s' % px)
+        check('staging' not in J("SHARE_LINK"), 'the link on shared images never points at the test copy: %s' % J("SHARE_LINK"))
+        J("window.__shared=[]; navigator.canShare=()=>true; navigator.share=d=>{ window.__shared.push(d.files?d.files[0].name:'text'); return Promise.resolve(); }; void 0")
+        J("$('sumShare').click()"); pg.wait_for_timeout(300)
+        check(J("$('dlg').classList.contains('on') && document.querySelectorAll('#dlg .shr').length===2 && document.querySelectorAll('#dlg .shr img').length===2"), 'Share opens a sheet with a preview of the Story and of the receipt')
+        J("document.querySelector('#dlg .shr[data-k=\"story\"]').click()"); pg.wait_for_timeout(200)
+        check(J("window.__shared.length===1 && /-story\\.png$/.test(window.__shared[0]) && !$('dlg').classList.contains('on')"), 'Story goes straight to the share sheet, inside the tap: %s' % J("window.__shared"))
+        J("window.__copied=''; navigator.clipboard.writeText=t=>{ window.__copied=t; return Promise.resolve(); }; void 0")
+        J("$('sumShare').click()"); pg.wait_for_timeout(250); J("document.querySelector('#dlg .opt[data-k=\"copy\"]').click()"); pg.wait_for_timeout(200)
+        check('Logged with Receipts' in J("window.__copied") and J("SHARE_LINK") in J("window.__copied"), 'Copy as text signs off with the app name and link')
+        edge = J("""(()=>{ const c=drawReceipt({sets:9,beat:2,tons:4200,rows:[{name:'Hack Squat',ex:days()[2].exercises[0],wt:95,reps:10,n:3,diff:12,pb:false}],lifts:1,total:4},dayObj(),'Great work','Up on 2 lifts.','Dec 9, 2026');
+            const d=c.getContext('2d').getImageData(1040,120,40,220).data; let dark=0; for(let i=0;i<d.length;i+=4){ if(d[i]<90&&d[i+1]<90&&d[i+2]<90) dark++; } return dark; })()""")
+        check(edge == 0, 'a long headline like Great work stays inside the receipt image (%d dark pixels at the edge)' % edge)
+        check(not errors, 'no JS errors (Story receipt): %s' % errors[:3])
+        ctx.close()
+
+        # ---------- import from Strong and Hevy ----------
+        import datetime as _dt
+        def _ago(n, h=18, m=5):
+            return _dt.datetime.now().replace(hour=h, minute=m, second=12, microsecond=0) - _dt.timedelta(days=n)
+        rows = ['Date,Workout Name,Duration,Exercise Name,Set Order,Weight,Reps,Distance,Seconds,Notes,Workout Notes,RPE']
+        for n_, bw_ in [(40, 185), (33, 190), (26, 195), (12, 200)]:
+            t_ = _ago(n_).strftime('%Y-%m-%d %H:%M:%S')
+            rows += [f'{t_},"Push Day",1h 5m,"Bench Press (Barbell)",W,135,10,0,0,"","",',
+                     f'{t_},"Push Day",1h 5m,"Bench Press (Barbell)",1,{bw_},8,0,0,"felt strong, smooth","",8',
+                     f'{t_},"Push Day",1h 5m,"Bench Press (Barbell)",2,{bw_},7,0,0,"","",8.5',
+                     f'{t_},"Push Day",1h 5m,"Bench Press (Barbell)",D,{bw_-50},12,0,0,"","",',
+                     f'{t_},"Push Day",1h 5m,"Hip Thrust (Barbell)",1,225,10,0,0,"","",',
+                     f'{t_},"Push Day",1h 5m,"Hip Thrust (Barbell)",2,245,8,0,0,"","",9',
+                     f'{t_},"Push Day",1h 5m,"Plank",1,0,0,0,60,"","",',
+                     f'{t_},"Push Day",1h 5m,"Running",1,0,0,3.1,1500,"","",',
+                     f'{t_},"Push Day",1h 5m,"Zercher Carry Thing",1,95,5,0,0,"","",',
+                     f'{t_},"Push Day",1h 5m,"Bench Press (Barbell)",Rest Timer,0,0,0,180,"","",']
+        f_strong = os.path.join(tmp, 'strong.csv'); open(f_strong, 'w').write('\n'.join(rows) + '\n')
+        rows = ['"Workout #";"Date";"Workout Name";"Duration (sec)";"Exercise Name";"Set Order";"Weight (kg)";"Reps";"RPE";"Distance (meters)";"Seconds";"Notes";"Workout Notes"']
+        for i_, n_ in enumerate([20, 13, 6]):
+            t_ = _ago(n_).strftime('%Y-%m-%d %H:%M:%S')
+            rows += [f'"{i_+1}";"{t_}";"Legs";"3600";"Squat (Barbell)";"W";"60";"8";"";"";"";"";""',
+                     f'"{i_+1}";"{t_}";"Legs";"3600";"Squat (Barbell)";"1";"{100+i_*2.5}";"5";"8,5";"";"";"";""',
+                     f'"{i_+1}";"{t_}";"Legs";"3600";"Squat (Barbell)";"Rest Timer";"0";"0";"";"";"180";"";""',
+                     f'"{i_+1}";"{t_}";"Legs";"3600";"Leg Press";"1";"61.23492";"12";"";"";"";"";""']
+        f_strong2 = os.path.join(tmp, 'strong_new.csv'); open(f_strong2, 'w', newline='').write('\r\n'.join(rows) + '\r\n')
+        rows = ['"title","start_time","end_time","description","exercise_title","superset_id","exercise_notes","set_index","set_type","weight_lbs","reps","distance_miles","duration_seconds","rpe"']
+        for i_, n_ in enumerate([16, 9, 2]):
+            d0 = _ago(n_, 7, 30); t_ = '%d %s' % (d0.day, d0.strftime('%b %Y, %H:%M'))
+            rows += [f'"Pull","{t_}","{t_}","","Lat Pulldown (Cable)",,"",0,"warmup",70,12,,,',
+                     f'"Pull","{t_}","{t_}","","Lat Pulldown (Cable)",,"slow negatives",1,"normal",{140+i_*5},10,,,8',
+                     f'"Pull","{t_}","{t_}","","Lat Pulldown (Cable)",,"",2,"failure",{140+i_*5},9,,,10',
+                     f'"Pull","{t_}","{t_}","","Pull Up (Assisted)",,"",0,"normal",40,8,,,',
+                     f'"Pull","{t_}","{t_}","","Bicep Curl (Dumbbell)",,"",1,"dropset",20,10,,,']
+        f_hevy = os.path.join(tmp, 'hevy.csv'); open(f_hevy, 'w').write('\n'.join(rows) + '\n')
+        f_fr = os.path.join(tmp, 'hevy_fr.csv'); open(f_fr, 'w').write(rows[0] + '\n"Pull","30 juin 2025, 19:56","","","Lat Pulldown (Cable)",,"",1,"normal",140,10,,,\n')
+        f_json = os.path.join(tmp, 'backup.json'); open(f_json, 'w').write('{"logs":{}}')
+
+        ctx, pg, errors, _ = new_page(b)
+        pg.goto(url); pg.wait_for_timeout(700)
+        J = pg.evaluate
+        check(J("impWhen('30 Jun 2025, 19:56').ymd==='2025-06-30' && impWhen('30 Jun 2025, 19:56').min===1196 && impWhen('2024-05-03 18:22:10').ymd==='2024-05-03' && impWhen('Jun 3, 2025, 7:56 PM').min===1196 && impWhen('30 juin 2025')===null"),
+              'their dates read: 30 Jun 2025, 19:56 (Hevy), 2024-05-03 18:22:10 (Strong), Jun 3, 2025 7:56 PM')
+        check(J("JSON.stringify(csvRead('a;b\\r\\n\"x;1\";\"he said \"\"hi\"\"\\nok\"\\r\\n'))")=='[["a","b"],["x;1","he said \\"hi\\"\\nok"]]', 'the CSV reader handles semicolons, quotes, doubled quotes and line breaks in a field')
+        check(J("[impMatch('Bench Press (Dumbbell)'),impMatch('Lat Pulldown - Close Grip (Cable)'),impMatch('Triceps Pushdown (Cable - Straight Bar)'),impMatch('Incline Chest Press (Machine)'),impMatch('Running')].join()")=='bench-db,pulldown-close,pushdown-bar,,',
+              'lift names match by equipment and variant, and leave alone what is not ours')
+        J("S.tips={train:1}; S.tab='program'; S.progTab='data'; save(); renderAll();"); pg.wait_for_timeout(300)
+        check(J("!!$('actImpCsv') && !!$('impIn')"), 'Program > Data has Import from Strong or Hevy')
+        pg.set_input_files('#impIn', f_json); pg.wait_for_timeout(500)
+        check(J("$('dlg').classList.contains('on') && $('dlgT').textContent==='Not a Strong or Hevy file'"), 'a file that is not an export says so')
+        J("$('dlgNo').click()"); pg.wait_for_timeout(250)
+        pg.set_input_files('#impIn', f_fr); pg.wait_for_timeout(500)
+        check(J("$('dlgT').textContent==='Could not read the dates' && /English/.test($('dlgB').textContent)"), 'an export in another language asks for English, not a broken import')
+        J("$('dlgNo').click()"); pg.wait_for_timeout(250)
+        pg.set_input_files('#impIn', f_strong); pg.wait_for_timeout(600)
+        rv = J("({open:$('shImp').classList.contains('on'), ask:IMPV.askUnit, unit:IMPV.unit, w:IMPV.plan.workouts, names:IMPV.plan.names.map(n=>n.name+'>'+n.lib).join('|'), skip:IMPV.plan.skip})")
+        check(rv['open'] and rv['w'] == 4, 'a Strong file opens the review: %s workouts' % rv['w'])
+        check(rv['ask'] and rv['unit'] == 'lb' and J("!!$('impUnit')"), 'Strong’s classic file has no unit, so the review asks kg or lb')
+        check('Bench Press (Barbell)>bench-bb' in rv['names'] and 'Zercher Carry Thing>' in rv['names'] and 'Running' not in rv['names'], 'the review matches known lifts and lists the rest: %s' % rv['names'])
+        check(rv['skip']['warmup'] == 4 and rv['skip']['rest'] == 4 and rv['skip']['cardio'] == 4, 'warm-ups, rest timers and cardio stay out and are counted: %s' % rv['skip'])
+        J("document.querySelector('.imp-row .imp-pick').closest('.imp-row').click()"); pg.wait_for_timeout(300)
+        check(J("!!document.querySelector('#llist .opt[data-id=\"__skip\"]') && !document.querySelector('#llist .opt[data-id=\"__own\"]')"), 'picking a lift for an unmatched name offers Leave it out, not a new lift')
+        J("document.querySelector('#llist .opt[data-id=\"deadlift\"]').click()"); pg.wait_for_timeout(300)
+        check(J("IMPV.plan.names.find(n=>n.name==='Zercher Carry Thing').lib")=='deadlift', 'a picked lift takes the unmatched name')
+        J("document.querySelector('.imp-row[data-n=\"Zercher Carry Thing\"]').click()"); pg.wait_for_timeout(300)
+        J("document.querySelector('#llist .opt[data-id=\"__skip\"]').click()"); pg.wait_for_timeout(300)
+        J("$('impGo').click()"); pg.wait_for_timeout(500)
+        I = J("S.imp.strong")
+        check(I['n'] == 4 and sorted(I['lifts'].keys()) == ['bench-bb', 'hip-thrust', 'plank'] and I['map']['Zercher Carry Thing'] == '-', 'Bring in stores the matched lifts and remembers what was left out')
+        check(I['lifts']['bench-bb'][-1][1] == '200x8,x7,150x12d' and I['lifts']['plank'][0][1] == '0x60', 'sets are stored compactly: drop sets flagged, timed sets as seconds: %s' % I['lifts']['bench-bb'][-1])
+        check(I['lifts']['bench-bb'][-1][2] == 8.5 and I['lifts']['bench-bb'][-1][3] == 'felt strong, smooth', 'RPE and notes come along')
+        check('Brought in 4 workouts from Strong' in J("$('toast').textContent"), 'a toast says what came in')
+        h0 = J("libHistory('bench-bb').filter(h=>h.imp==='strong').map(h=>[h.pid,h.e.d,h.e.sets.length,h.e.sets[2].k])")
+        check(len(h0) == 4 and h0[0][0] == '@strong' and h0[0][2] == 3 and h0[0][3] == 'd', 'imported sessions are history on the library lift: %s' % h0[:1])
+        check(J("document.querySelectorAll('[data-impdel=\"strong\"]').length")==1 and '4 workouts' in J("document.querySelector('[data-impdel=\"strong\"]').closest('.srow').textContent"), 'Data lists the Strong history with a Remove button')
+        J("showLift(libEx(LIBX['bench-bb']))"); pg.wait_for_timeout(300)
+        check(J("[...document.querySelectorAll('#shLiftIn .lh-p')].some(x=>x.textContent==='Strong')"), 'the lift sheet lists imported sessions as Strong')
+        J("closeS()")
+        check(J("allSessions().filter(x=>x.imp==='strong').length")==4, 'the calendar shows the imported days')
+        # a lift new to a plan starts from its last imported session
+        J("switchPlan('booty-buster'); S.tab='train'; S.week=1; S.day=days().find(d=>d.exercises.some(x=>x.lib==='hip-thrust')).id; S.idx=dayObj().exercises.findIndex(x=>x.lib==='hip-thrust'); save(); renderAll();"); pg.wait_for_timeout(400)
+        check(J("CUR.rd.head")=='Carried over. Start here.' and 'Strong' in J("CUR.rd.why") and J("CUR.prev.plan")=='@strong', 'a lift new to the plan starts from its last Strong session: %s' % J("CUR.rd.why"))
+        check(J("document.querySelector('.read-lbl')?document.querySelector('.read-lbl').textContent:''").startswith('Last time / Strong · '), 'its last time is labelled with the app and the date')
+        check(J("bestBefore(S.day,CUR.ex.id,1)")>0, 'imported bests count toward Best yet')
+        J("fillRow(nextOpenRow(-1),225,10,true); stopTimer();"); pg.wait_for_timeout(150)
+        no_pb = J("isPB(S.day,CUR.ex.id,1)")
+        J("fillRow(nextOpenRow(-1),255,10,true); stopTimer();"); pg.wait_for_timeout(150)
+        check(not no_pb and J("isPB(S.day,CUR.ex.id,1)"), 'Best yet means beating the imported best too')
+        J("switchPlan('heavy-rotation'); S.tab='program'; S.progTab='data'; save(); renderAll();"); pg.wait_for_timeout(300)
+        # importing from the same app again replaces it
+        pg.set_input_files('#impIn', f_strong2); pg.wait_for_timeout(600)
+        check(J("!IMPV.askUnit && IMPV.unit==='kg' && !!IMPV.prev && /replaces/.test($('shImpIn').textContent)"), 'Strong’s newer file says kg itself, and the review says it replaces the last import')
+        J("$('impGo').click()"); pg.wait_for_timeout(400)
+        I = J("S.imp.strong")
+        check(sorted(I['lifts'].keys()) == ['leg-press', 'squat-bb'] and I['lifts']['leg-press'][0][1] == '135x12' and I['lifts']['squat-bb'][0][2] == 8.5, 'kg is converted to lb like every log (61.23 kg is 135 lb), decimal commas read: %s' % I['lifts']['leg-press'][0])
+        pg.set_input_files('#impIn', f_hevy); pg.wait_for_timeout(600)
+        J("$('impGo').click()"); pg.wait_for_timeout(400)
+        H = J("S.imp.hevy")
+        check(H and H['n'] == 3 and H['lifts']['pulldown'][-1][1] == '150x10,x9f' and H['lifts']['curl-db'][0][1] == '20x10d' and 'pullup-assisted' in H['lifts'], 'a Hevy file comes in with failure and drop sets: %s' % (H and H['lifts']['pulldown'][-1]))
+        check(J("impLive().join()")=='strong,hevy', 'both apps can be imported side by side')
+        # sync: the newest record per app wins, removals included
+        J("mergeState({t:1, imp:{hevy:{at:S.imp.hevy.at+1000, gone:true}, strong:{at:1, gone:true}}})")
+        check(J("S.imp.hevy.gone===true && !S.imp.strong.gone"), 'sync takes a newer removal from another device and ignores an older one')
+        J("renderAll();"); pg.wait_for_timeout(200)
+        J("document.querySelector('[data-impdel=\"strong\"]').click()"); pg.wait_for_timeout(300)
+        check(J("$('dlg').classList.contains('on') && /Remove your Strong history/.test($('dlgT').textContent)"), 'Remove asks first')
+        J("$('dlgYes').click()"); pg.wait_for_timeout(300)
+        check(J("S.imp.strong.gone===true && !libHistory('squat-bb').some(h=>h.imp) && !document.querySelector('[data-impdel]')"), 'removing an import takes it out of history and off the list')
+        check(not errors, 'no JS errors (import): %s' % errors[:3])
         ctx.close()
 
         # ---------- personal plan stays account-only ----------

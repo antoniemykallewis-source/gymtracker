@@ -670,6 +670,39 @@ button.setno{height:50px;width:44px;margin-left:-14px;padding-left:14px;text-ali
 .edss{margin-top:10px;font-family:'Martian Mono',monospace;font-size:calc(10px*var(--ts2));letter-spacing:.08em;text-transform:uppercase;color:var(--lime)}
 .dlg-act .opt{color:var(--paper);text-align:left;padding:0 16px;font-size:calc(11px*var(--ts2))}
 .dlg-act .opt:active{border-color:var(--lime)}
+.shr-row{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:2px}
+/* import review */
+.imp-sub{color:var(--dim);font-size:calc(14px*var(--ts));margin:6px 0 18px}
+.imp-q{background:var(--ink-2);padding:14px;margin:0 0 16px;display:flex;align-items:center;justify-content:space-between;gap:12px}
+.imp-q p{margin:0;color:var(--paper);font-size:calc(14px*var(--ts));line-height:1.45}
+.imp-q .segsm{flex:none;background:var(--ink)}
+.cal-stats>div{border-color:transparent;background:var(--ink-2)}
+.cal-s{border-color:transparent;background:var(--ink-2)}
+.imp-note{color:var(--gold);font-size:calc(13.5px*var(--ts));line-height:1.45;margin:0 0 16px}
+.imp-help{color:var(--faint);font-size:calc(13px*var(--ts));line-height:1.5;margin:-2px 0 10px}
+.imp-skip{color:var(--faint);font-size:calc(13px*var(--ts));line-height:1.5;margin:14px 0 0}
+.imp-list{display:grid;gap:6px}
+.imp-row{display:grid;grid-template-columns:1fr auto;grid-template-areas:"from n" "to n";gap:2px 12px;align-items:center;text-align:left;
+  width:100%;min-height:52px;padding:10px 12px;background:var(--ink-2);transition:transform .12s var(--ease),background .16s}
+.imp-row:active{transform:scale(.985)}
+.imp-from{grid-area:from;font-size:calc(14.5px*var(--ts));color:var(--paper);overflow-wrap:anywhere}
+.imp-to{grid-area:to;font-family:'Martian Mono',monospace;font-size:calc(10px*var(--ts2));letter-spacing:.06em;color:var(--dim)}
+.imp-to::before{content:'→ '}
+.imp-pick{color:var(--lime)}
+.imp-row i{grid-area:n;font-style:normal;font-family:'Martian Mono',monospace;font-size:calc(10px*var(--ts2));color:var(--faint)}
+.imp-act{display:grid;grid-template-columns:1fr 1.6fr;gap:8px;margin-top:22px}
+.imp-act button{height:52px;border:2px solid var(--rule-2);font-family:'Martian Mono',monospace;font-size:calc(10px*var(--ts2));
+  font-weight:600;letter-spacing:.08em;text-transform:uppercase;color:var(--dim)}
+.imp-act .yes{background:var(--lime);border-color:var(--lime);color:var(--ink)}
+.imp-act .yes:disabled{background:none;border-color:var(--rule-2);color:var(--faint)}
+.dlg-act .shr{height:auto;display:flex;flex-direction:column;align-items:center;gap:7px;padding:12px 10px 14px;
+  border:0;background:var(--ink-2);text-transform:none;letter-spacing:0;color:var(--paper)}
+.dlg-act .shr:active{background:var(--ink-3,#1b1b1b)}
+.shr-img{display:block;width:100%;height:min(28vh,220px);object-fit:contain}
+.shr-wait{background:linear-gradient(90deg,var(--ink-2),#1d1d1d,var(--ink-2));background-size:200% 100%;animation:shrwait 1.1s linear infinite}
+@keyframes shrwait{to{background-position:-200% 0}}
+.shr b{font-family:'Martian Mono',monospace;font-size:calc(10.5px*var(--ts2));font-weight:600;letter-spacing:.1em;text-transform:uppercase}
+.shr i{font-style:normal;font-family:'Archivo',sans-serif;font-size:calc(13px*var(--ts));color:var(--faint)}
 .gridnote{font-size:calc(13px*var(--ts));color:var(--faint);margin-top:16px;line-height:1.55}
 .sub-h{display:flex;justify-content:space-between;align-items:baseline;margin:26px 0 8px}
 .sub-h b{font-family:'Archivo',sans-serif;font-weight:900;font-stretch:111%;font-size:calc(17px*var(--ts));letter-spacing:-.04em;text-transform:uppercase}
@@ -838,7 +871,7 @@ body.padon .tabs{transform:translateY(100%)}
   padding:6px 8px;transform:rotate(-7deg);opacity:0;animation:stamp .4s var(--snap) 1.25s forwards;white-space:nowrap}
 @keyframes stamp{0%{opacity:0;transform:rotate(-7deg) scale(1.6)}100%{opacity:.9;transform:rotate(-7deg) scale(1)}}
 .tear{height:12px;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='12' viewBox='0 0 14 12'%3E%3Cpath d='M0 0h14L7 12z' fill='%23F2EEE5'/%3E%3C/svg%3E") repeat-x;background-size:14px 12px}
-.sumfoot{display:grid;grid-template-columns:1fr 1fr 1.5fr;gap:8px;margin-top:26px;opacity:0;animation:rowin .4s var(--ease) 1.1s forwards}
+.sumfoot{display:grid;grid-template-columns:1fr 1.6fr;gap:8px;margin-top:26px;opacity:0;animation:rowin .4s var(--ease) 1.1s forwards}
 .sumfoot button{height:56px;border:2px solid var(--rule-2);font-family:'Martian Mono',monospace;font-size:calc(10px*var(--ts2));font-weight:600;letter-spacing:.08em;text-transform:uppercase;color:var(--dim)}
 .sumfoot button.primary{background:var(--lime);border-color:var(--lime);color:var(--ink);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;line-height:1.2;padding:0 8px}
 .sumfoot button.primary .k{font-size:calc(8.5px*var(--ts));letter-spacing:.14em;opacity:.72}
@@ -1095,6 +1128,7 @@ button.ghost:active{background:var(--ink-2);border-color:transparent;color:var(-
 
 <div class="scrim" id="scrim"></div>
 <div class="sheet" id="shLift" role="dialog" aria-modal="true" aria-labelledby="shLiftT"><div class="grab"></div><div id="shLiftIn"></div></div>
+<div class="sheet" id="shImp" role="dialog" aria-modal="true" aria-labelledby="shImpT"><div class="grab"></div><div id="shImpIn"></div></div>
 <div class="sheet" id="shWeek">
   <div class="grab"></div>
   <h2 class="h3" style="font-size:28px">The block</h2>
@@ -2394,8 +2428,9 @@ function prevEntry(dayId,exId,week,cyc){
   }
   return null;
 }
-const wkLabel=p=>(p.plan?planName(p.plan)+' · ':'')+(p.cyc?'cycle '+p.cyc+' · ':'')+'week '+pad2(p.week);
-const wkShort=p=>(p.plan?planName(p.plan)+' ':'')+(p.cyc?'C'+p.cyc+' ':'')+'week '+p.week;
+/* imported sessions have a date, not a week */
+const wkLabel=p=>isImp(p.plan)?planName(p.plan)+' · '+fmtShort(p.e.d):(p.plan?planName(p.plan)+' · ':'')+(p.cyc?'cycle '+p.cyc+' · ':'')+'week '+pad2(p.week);
+const wkShort=p=>isImp(p.plan)?planName(p.plan)+' '+fmtShort(p.e.d):(p.plan?planName(p.plan)+' ':'')+(p.cyc?'C'+p.cyc+' ':'')+'week '+p.week;
 function seriesFor(dayId,exId){
   const out=[];
   for(let w=1;w<=WEEKS;w++){
@@ -2936,7 +2971,7 @@ function isRecent(e){
   const ms=e&&(+e.t||(e.d?new Date(e.d+'T12:00:00').getTime():0));
   return !!ms&&Date.now()-ms<=CARRY_DAYS*864e5;
 }
-const planName=pid=>((S.programs[pid]||{}).name)||(PRESETS[pid]&&PRESETS[pid].name)||'another plan';
+const planName=pid=>isImp(pid)?(IMP_NAME[pid.slice(1)]||'another app'):((S.programs[pid]||{}).name)||(PRESETS[pid]&&PRESETS[pid].name)||'another plan';
 /* every logged entry of one library lift, in every plan and cycle, newest
    first. Cached until the next save.                                     */
 let LIBH={rev:-1};
@@ -2953,9 +2988,293 @@ function libHistory(libId){
       if(ex&&ex.lib===libId&&hasData(e)) out.push({pid:pid,cyc:c,week:+w,dayId:d,x:x,e:Object.assign({},e,{k:kindOf(ex)})});
     }))));
   });
+  impHist(libId).forEach(h=>out.push(h));
   const key=h=>(h.e.d||'')+String(h.e.t||0).padStart(15,'0');
   out.sort((a,b)=>key(b).localeCompare(key(a)));
   LIBH[libId]=out; return out;
+}
+/* ======================= IMPORT: STRONG AND HEVY ======================
+   Their CSV exports come in once and become history on library lifts.
+   From then on an imported session works like any logged one: the lift
+   sheet lists it, Best yet counts it, the calendar shows the day, and a
+   lift new to a plan starts from its last imported session when that is
+   recent (the 90-day rule every carried call follows).
+   One record per app in S.imp, so importing from the same app again
+   replaces the last import (their exports always hold the full history).
+   Weights are stored in lb like every other log. Compact, because the
+   whole state syncs as one row:
+     S.imp.strong = {at, file, unit, n, from, to,
+                     map:{their name: library id, or '-' for left out},
+                     lifts:{libId:[[day, "185x8,185x8,180x7d", rpe, note], ...]},
+                     names:{day: workout name}}
+   day = days since 1 Jan 2000; a set is weight x reps (seconds for a
+   timed lift), d = drop set, f = to failure, and a set at the same
+   weight as the one before it leaves the weight off (185x8,x7). Removing an import leaves
+   {at, gone:true}, so the removal reaches the other devices too.       */
+const IMP_NAME={strong:'Strong',hevy:'Hevy'};
+const IMP_D0=Date.UTC(2000,0,1);
+const impDay=ymd=>Math.round((Date.UTC(+ymd.slice(0,4),+ymd.slice(5,7)-1,+ymd.slice(8,10))-IMP_D0)/864e5);
+const impYmd=n=>new Date(IMP_D0+n*864e5).toISOString().slice(0,10);
+const isImp=pid=>typeof pid==='string'&&pid.charAt(0)==='@';
+const impLive=()=>Object.keys(S.imp||{}).filter(k=>S.imp[k]&&!S.imp[k].gone&&S.imp[k].lifts);
+
+/* a small CSV reader: quotes, "" inside quotes, line breaks inside
+   quotes, a byte-order mark, and comma, semicolon or tab, whichever the
+   header line uses (Strong's newer exports use semicolons) */
+function csvRead(text){
+  text=String(text||'').replace(/^﻿/,'');
+  const nl=text.search(/\r?\n/), head=nl<0?text:text.slice(0,nl);
+  const n=ch=>head.split(ch).length-1;
+  const delim=[';','\t'].reduce((a,b)=>n(b)>n(a)?b:a,',');
+  const rows=[]; let row=[], f='', q=false;
+  const end=()=>{ row.push(f); if(row.length>1||row[0].trim()) rows.push(row); row=[]; f=''; };
+  for(let i=0;i<text.length;i++){
+    const c=text[i];
+    if(q){ if(c==='"'){ if(text[i+1]==='"'){ f+='"'; i++; } else q=false; } else f+=c; continue; }
+    if(c==='"'){ q=true; continue; }
+    if(c===delim){ row.push(f); f=''; continue; }
+    if(c==='\r'||c==='\n'){ if(c==='\r'&&text[i+1]==='\n') i++; end(); continue; }
+    f+=c;
+  }
+  if(f!==''||row.length) end();
+  return rows;
+}
+const impNum=v=>{ v=String(v==null?'':v).trim(); if(/^-?\d+,\d+$/.test(v)) v=v.replace(',','.'); const x=parseFloat(v); return isFinite(x)?x:0; };
+/* their dates: 2024-05-03 18:22:10 (Strong), 30 Jun 2025, 19:56 (Hevy),
+   and Jun 30, 2025 for good measure. Wall-clock time, no time zones. */
+const IMP_MON={jan:1,feb:2,mar:3,apr:4,may:5,jun:6,jul:7,aug:8,sep:9,oct:10,nov:11,dec:12};
+function impWhen(v){
+  v=String(v||'').trim(); let m;
+  const mk=(y,mo,d,h,mi,ap)=>{ if(!(y>1990&&y<2100&&mo>=1&&mo<=12&&d>=1&&d<=31)) return null;
+    let hh=+h||0; if(ap){ ap=ap.toUpperCase(); if(ap==='PM'&&hh<12) hh+=12; if(ap==='AM'&&hh===12) hh=0; }
+    return {ymd:y+'-'+String(mo).padStart(2,'0')+'-'+String(d).padStart(2,'0'), min:hh*60+(+mi||0)}; };
+  if((m=v.match(/^(\d{4})-(\d{1,2})-(\d{1,2})(?:[ T](\d{1,2}):(\d{2}))?/))) return mk(+m[1],+m[2],+m[3],m[4],m[5]);
+  if((m=v.match(/^(\d{1,2})\s+([A-Za-z]{3})[a-z]*\.?,?\s+(\d{4})(?:,?\s+(\d{1,2}):(\d{2})\s*([AaPp][Mm])?)?/))) return IMP_MON[m[2].toLowerCase()]?mk(+m[3],IMP_MON[m[2].toLowerCase()],+m[1],m[4],m[5],m[6]):null;
+  if((m=v.match(/^([A-Za-z]{3})[a-z]*\.?\s+(\d{1,2}),?\s+(\d{4})(?:,?\s+(\d{1,2}):(\d{2})\s*([AaPp][Mm])?)?/))) return IMP_MON[m[1].toLowerCase()]?mk(+m[3],IMP_MON[m[1].toLowerCase()],+m[2],m[4],m[5],m[6]):null;
+  return null;
+}
+/* Which app made the file, and every set row in one shape. Strong: Set
+   Order is a number, W (warm-up), D (drop set), F (to failure) or Rest
+   Timer. Its classic file has no unit, its newer one says Weight (kg).
+   Hevy: set_type normal, warmup, dropset or failure; weight_kg or
+   weight_lbs says the unit. */
+function impParse(text){
+  const rows=csvRead(text); if(!rows.length) return {err:'format'};
+  const H=rows[0].map(h=>String(h).trim().toLowerCase());
+  const col=(...ns)=>{ for(const n of ns){ const i=H.findIndex(h=>h===n||h.replace(/\s*\(.*\)\s*$/,'')===n); if(i>=0) return i; } return -1; };
+  const at=(r,i)=>i>=0?r[i]:'';
+  const R=[]; let src, unit='';
+  if(col('exercise_title')>=0&&col('start_time')>=0){
+    src='hevy';
+    const kg=H.indexOf('weight_kg'), lb=H.indexOf('weight_lbs'), dk=H.indexOf('distance_km'), dm=H.indexOf('distance_miles');
+    const c={t:col('start_time'),w:col('title'),x:col('exercise_title'),ty:col('set_type'),r:col('reps'),s:col('duration_seconds'),rpe:col('rpe'),n:col('exercise_notes')};
+    unit=kg>=0?'kg':lb>=0?'lb':'';
+    rows.slice(1).forEach(r=>{ const ty=String(at(r,c.ty)).trim().toLowerCase();
+      R.push({when:at(r,c.t), wk:at(r,c.w), name:at(r,c.x), type:ty==='warmup'?'warmup':ty==='dropset'?'dropset':ty==='failure'?'failure':'normal',
+        w:impNum(at(r,kg>=0?kg:lb)), r:impNum(at(r,c.r)), s:impNum(at(r,c.s)), dist:impNum(at(r,dk>=0?dk:dm)), rpe:impNum(at(r,c.rpe)), note:at(r,c.n)}); });
+  } else if(col('exercise name')>=0&&col('set order')>=0&&col('date')>=0){
+    src='strong';
+    const wi=col('weight'), ui=col('weight unit'), wh=H[wi]||'';
+    unit=ui>=0?'row':/\((kg|kgs)\)/.test(wh)?'kg':/\((lb|lbs|pounds)\)/.test(wh)?'lb':'';
+    const c={t:col('date'),w:col('workout name'),x:col('exercise name'),o:col('set order'),r:col('reps'),s:col('seconds'),d:col('distance'),rpe:col('rpe'),n:col('notes')};
+    rows.slice(1).forEach(r=>{ const o=String(at(r,c.o)).trim();
+      R.push({when:at(r,c.t), wk:at(r,c.w), name:at(r,c.x),
+        type:/^\d+$/.test(o)?'normal':/^w/i.test(o)?'warmup':/^d$/i.test(o)?'dropset':/^f$/i.test(o)?'failure':/^rest/i.test(o)?'rest':'other',
+        w:impNum(at(r,wi)), u:ui>=0?String(at(r,ui)).toLowerCase():'', r:impNum(at(r,c.r)), s:impNum(at(r,c.s)), dist:impNum(at(r,c.d)), rpe:impNum(at(r,c.rpe)), note:at(r,c.n)}); });
+  } else return {err:'format'};
+  if(!R.length) return {err:'empty'};
+  return {src:src, unit:unit, rows:R};
+}
+
+/* ---- matching their lift names to the library ----
+   "Bench Press (Dumbbell)": the bracket is the equipment, which has to
+   agree with ours; then the name as we would say it; then the closest by
+   words, rare words counting most. A name that matches nothing stays out
+   unless the lifter picks the lift on the review screen.               */
+const IMP_EQW=new Set(['barbell','dumbbell','db','bb','cable','machine','smith','ez','kettlebell','band','banded','lever','plate','loaded','weighted','assisted','bodyweight','resistance','hex','trap','bar','v','with','on','the','a','of','to']);
+const IMP_SYN={skullcrusher:'skull crusher',flye:'fly',flie:'fly',abductor:'abduction',adductor:'adduction',chinup:'chin up',pullup:'pull up',pushup:'push up',
+  hyperextension:'back extension',crossover:'fly',butterfly:'fly',ohp:'overhead press',rdl:'romanian deadlift',bicep:'',standing:'',dumbell:'dumbbell'};
+/* the few common names that share no words with ours */
+const IMP_ALIAS={'chest dip':'dip-bw','tricep dip':'dip-bw','parallel bar dip':'dip-bw','dumbbell overhead press':'ohp-db','dumbbell reverse fly':'fly-rear-db',
+  'dumbbell rear delt fly':'fly-rear-db','machine seated row':'row-mc','machine row':'row-mc','cable lat pulldown':'pulldown','machine lat pulldown':null,
+  'cable rear delt reverse fly':'rear-delt-cable','dumbbell rear delt reverse fly':'fly-rear-db','barbell bent over row':'row-bb','dumbbell bent over row':'row-db','cable chest fly':'fly-cable','dumbbell lunge':'lunge-walking'};
+function impEqOf(t){ t=String(t||'').toLowerCase();
+  return /smith/.test(t)?'sm' : /\bez\b|e-z|curl bar/.test(t)?'ez' : /trap bar|hex bar/.test(t)?'tb' : /assist/.test(t)?'as'
+    : /cable|rope|straight bar|v.?grip|v.?bar/.test(t)?'cb' : /machine|lever|plate.?loaded|pec deck|hammer strength|selectorized/.test(t)?'mc'
+    : /dumbbell|dumbell/.test(t)?'db' : /barbell/.test(t)?'bb' : /weighted|bodyweight/.test(t)?'bw' : /kettlebell/.test(t)?'kb' : /band/.test(t)?'bd' : ''; }
+/* words that make it a different lift: an incline press is not the flat one */
+const IMP_VAR=['incline','decline','reverse','sumo','front','single','close','wide'];
+const IMP_OK={bb:['bb','ez'],ez:['ez','bb'],db:['db'],kb:['db'],cb:['cb'],mc:['mc','as'],sm:['sm'],tb:['tb'],as:['as'],bw:['bw'],bd:['bw']};
+const IMP_EQWORD={bb:'barbell',ez:'ez bar',db:'dumbbell',kb:'kettlebell',cb:'cable',mc:'machine',sm:'smith machine',tb:'trap bar',as:'assisted',bw:'',bd:'banded'};
+function impToks(t){ const out=[]; normName(t).split(' ').forEach(w=>{ if(!w) return; const v=IMP_SYN[w]!==undefined?IMP_SYN[w]:w; v.split(' ').forEach(x=>{ if(x&&!IMP_EQW.has(x)) out.push(x); }); }); return out; }
+let IMPW=null;   /* how rare each word is in our library: rare words decide a match */
+function impW(t){
+  if(!IMPW){ const df={}; LIB.forEach(L=>{ const seen=new Set(); [L.name].concat(L.alias||[]).forEach(n=>impToks(n).forEach(w=>seen.add(w))); seen.forEach(w=>df[w]=(df[w]||0)+1); });
+    IMPW={df:df}; }
+  /* a word we have never seen (pendlay, paused, high) is a detail, not the lift */
+  return IMPW.df[t]?Math.log(1+LIB.length/IMPW.df[t]):0.7;
+}
+function impMatch(raw){
+  raw=String(raw||'').trim(); if(!raw) return null;
+  const par=(raw.match(/\(([^)]*)\)/g)||[]).map(x=>x.slice(1,-1)).join(' ');
+  const eq=impEqOf(par)||impEqOf(raw.replace(/\([^)]*\)/g,' '));
+  /* words in the brackets that are not equipment say which variant: (Cable - Straight Bar), (Pec Deck) */
+  const extra=normName(par).split(' ').filter(w=>w&&!IMP_EQW.has(w)).join(' ');
+  const base=(raw.replace(/\([^)]*\)/g,' ').replace(/\biso[\s-]*lateral\b/ig,' ').replace(/\s+-\s+/g,' ')+' '+extra).replace(/\s+/g,' ').trim();
+  const ok=eq?IMP_OK[eq]||[eq]:null, fits=L=>!!L&&(!ok||ok.indexOf(L.eq)>=0);
+  const k1=normName((IMP_EQWORD[eq]||'')+' '+base), k2=normName(base);
+  for(const k of [k1,k2]) if(k in IMP_ALIAS){ const a=IMP_ALIAS[k]; if(a===null) return null; if(fits(LIBX[a])) return a; }
+  /* the name as our library would say it: "Bench Press (Dumbbell)" is "dumbbell bench press" */
+  if(eq&&IMP_EQWORD[eq]&&LIBN[k1]&&fits(LIBX[LIBN[k1]])) return LIBN[k1];
+  if(LIBN[k2]&&fits(LIBX[LIBN[k2]])) return LIBN[k2];
+  /* else the closest by words, rare words counting most, equipment agreeing */
+  const A=[...new Set(impToks(base))]; if(!A.length) return null;
+  const aset=new Set(A), WA=A.reduce((t,w)=>t+impW(w),0);
+  let best=0, ids=[];
+  LIB.forEach(L=>{ if(!fits(L)) return;
+    let sc=0;
+    [L.name].concat(L.alias||[]).forEach(n=>{ const B=[...new Set(impToks(n))]; if(!B.length) return;
+      if(IMP_VAR.some(v=>aset.has(v)&&B.indexOf(v)<0)) return;
+      let hw=0; B.forEach(w=>{ if(aset.has(w)) hw+=impW(w); });
+      sc=Math.max(sc, hw/Math.max(WA,B.reduce((t,w)=>t+impW(w),0))); });
+    if(sc>0&&eq&&L.eq===eq) sc+=0.05;
+    if(sc>best+1e-9){ best=sc; ids=[L.id]; } else if(sc>0&&Math.abs(sc-best)<1e-9) ids.push(L.id);
+  });
+  return best>=(eq?0.5:0.66)&&ids.length===1?ids[0]:null;
+}
+
+/* ---- the review: what is in the file, what matched, what stays out ---- */
+let IMPV=null;
+function impBuild(){
+  const V=IMPV, byName={}, skip={warmup:0,rest:0,cardio:0,empty:0,date:0,other:0}, all=new Set();
+  let from='', to='';
+  V.rows.forEach(r=>{
+    if(r.type==='rest'){ skip.rest++; return; }
+    if(r.type==='warmup'){ skip.warmup++; return; }
+    if(r.type==='other'){ skip.other++; return; }
+    const w=impWhen(r.when); if(!w){ skip.date++; return; }
+    const name=String(r.name||'').trim().slice(0,80); if(!name){ skip.other++; return; }
+    if(r.dist>0&&!(r.r>0)){ skip.cardio++; return; }
+    if(!(r.r>0)&&!(r.s>0)){ skip.empty++; return; }
+    const key=w.ymd+'|'+w.min+'|'+String(r.wk||'').trim().slice(0,40);
+    all.add(key); if(!from||w.ymd<from) from=w.ymd; if(!to||w.ymd>to) to=w.ymd;
+    (byName[name]=byName[name]||[]).push({key:key, ymd:w.ymd, wk:String(r.wk||'').trim(), type:r.type, w:r.w, u:r.u, r:r.r, s:r.s, rpe:r.rpe, note:r.note});
+  });
+  const names=Object.keys(byName).map(n=>{
+    const auto=impMatch(n)||'', m=V.map[n], lib=m===undefined?auto:(m==='-'?'':m);
+    return {name:n, lib:LIBX[lib]?lib:'', auto:auto, sessions:new Set(byName[n].map(x=>x.key)).size};
+  }).sort((a,b)=>b.sessions-a.sessions||a.name.localeCompare(b.name));
+  const inKeys=new Set(); names.forEach(n=>{ if(n.lib) byName[n.name].forEach(x=>inKeys.add(x.key)); });
+  V.byName=byName; V.plan={names:names, skip:skip, workouts:all.size, workoutsIn:inKeys.size, from:from, to:to};
+}
+const impRange=(a,b)=>{ if(!a) return ''; const f=d=>parseDay(d).toLocaleDateString('en-US',{month:'short',year:'numeric'}); return f(a)===f(b)?f(a):f(a)+' to '+f(b); };
+function impOpen(file){
+  if(!file) return;
+  if(file.size>40*1024*1024){ toast('That file is too big to be an export'); return; }
+  const fr=new FileReader();
+  fr.onload=()=>{
+    const P=impParse(fr.result);
+    if(P.err){ ask({title:P.err==='format'?'Not a Strong or Hevy file':'That file is empty',
+      body:P.err==='format'?'Export your workouts as a CSV from Strong or Hevy (it is in their settings), then pick that file.':'There are no sets in it to bring in.', yes:'OK', no:'Close'}); return; }
+    const prev=S.imp&&S.imp[P.src]&&!S.imp[P.src].gone?S.imp[P.src]:null;
+    IMPV={src:P.src, file:file.name||'', rows:P.rows, askUnit:!P.unit, unit:P.unit||(prev&&prev.unit!=='row'&&prev.unit)||(isKg()?'kg':'lb'),
+          map:Object.assign({},(prev&&prev.map)||{}), prev:prev};
+    impBuild();
+    if(!IMPV.plan.workouts){ ask({title:'Could not read the dates', body:'Set '+IMP_NAME[P.src]+' to English, export again, and pick the new file.', yes:'OK', no:'Close'}); IMPV=null; return; }
+    track('import_review',{src:P.src, workouts:IMPV.plan.workouts, lifts:IMPV.plan.names.length});
+    impShow(true);
+  };
+  fr.onerror=()=>toast('Could not read that file');
+  fr.readAsText(file);
+}
+function impShow(first){
+  const V=IMPV; if(!V) return;
+  const P=V.plan, nm=IMP_NAME[V.src], sh=$('shImp'), top=first?0:sh.scrollTop;
+  const matched=P.names.filter(n=>n.lib), un=P.names.filter(n=>!n.lib);
+  const row=n=>'<button class="imp-row" data-n="'+esc(n.name)+'"><span class="imp-from">'+esc(n.name)+'</span>'+
+    '<span class="imp-to'+(n.lib?'':' imp-pick')+'">'+(n.lib?esc(LIBX[n.lib].name):'Pick the lift')+'</span>'+
+    '<i>'+n.sessions+'×</i></button>';
+  const sk=P.skip, left=[];
+  if(sk.warmup) left.push(fmtN(sk.warmup)+' warm-up set'+(sk.warmup>1?'s':''));
+  if(sk.rest) left.push(fmtN(sk.rest)+' rest timer'+(sk.rest>1?'s':''));
+  if(sk.cardio) left.push(fmtN(sk.cardio)+' cardio entr'+(sk.cardio>1?'ies':'y'));
+  if(sk.empty+sk.other) left.push(fmtN(sk.empty+sk.other)+' empty row'+(sk.empty+sk.other>1?'s':''));
+  if(sk.date) left.push(fmtN(sk.date)+' row'+(sk.date>1?'s':'')+' with no readable date');
+  $('shImpIn').innerHTML=
+    '<div class="lbl">From '+esc(nm)+(V.file?' · '+esc(V.file):'')+'</div>'+
+    '<h2 class="lsh-t" id="shImpT">'+fmtN(P.workouts)+' workout'+(P.workouts===1?'':'s')+'</h2>'+
+    '<p class="imp-sub">'+esc(impRange(P.from,P.to))+' · '+P.names.length+' lift'+(P.names.length===1?'':'s')+'</p>'+
+    (V.askUnit?'<div class="imp-q"><p>'+esc(nm)+'’s file doesn’t say kg or lb. Pick the one '+esc(nm)+' was set to.</p>'+
+      '<div class="segsm" id="impUnit" role="group" aria-label="Weights in the file"><button data-u="lb" aria-pressed="'+(V.unit==='lb')+'">lb</button><button data-u="kg" aria-pressed="'+(V.unit==='kg')+'">kg</button></div></div>':'')+
+    (V.prev?'<p class="imp-note">This replaces the '+esc(nm)+' history you brought in on '+esc(fmtShort(localDate(V.prev.at)))+'.</p>':'')+
+    (un.length?'<div class="sub-h"><b>Not matched</b><span class="lbl">'+un.length+'</span></div>'+
+      '<p class="imp-help">Tap one to pick the lift it is. Anything you leave unmatched stays out.</p><div class="imp-list">'+un.map(row).join('')+'</div>':'')+
+    (matched.length?'<div class="sub-h"><b>Matched</b><span class="lbl">'+matched.length+'</span></div>'+
+      '<p class="imp-help">Tap one if it landed on the wrong lift.</p><div class="imp-list">'+matched.map(row).join('')+'</div>':'')+
+    (left.length?'<p class="imp-skip">Left out: '+esc(left.join(', '))+'.</p>':'')+
+    '<p class="imp-skip">Your sets show up in each lift’s history, count toward Best yet and show on the calendar. Nothing you logged here changes.</p>'+
+    '<div class="imp-act"><button id="impNo">Cancel</button><button class="yes" id="impGo"'+(P.workoutsIn?'':' disabled')+'>'+
+      (P.workoutsIn?'Bring in '+fmtN(P.workoutsIn)+' workout'+(P.workoutsIn===1?'':'s'):'Match a lift first')+'</button></div>';
+  sh.querySelectorAll('#impUnit button').forEach(b=>{ b.onclick=()=>{ V.unit=b.dataset.u; buzz(8); impShow(); }; });
+  sh.querySelectorAll('.imp-row').forEach(b=>{ b.onclick=()=>{ const name=b.dataset.n;
+    pickLift({title:'Which lift is this?', body:name, own:false, skip:true}).then(r=>{
+      if(!r||!IMPV) return; V.map[name]=r.skip?'-':r.id; impBuild(); impShow(); }); }; });
+  $('impNo').onclick=()=>{ IMPV=null; closeS(); };
+  $('impGo').onclick=()=>{ if(!P.workoutsIn) return; const n=impCommit(); IMPV=null; closeS(); buzz([14,50,14]);
+    renderAll(); toast('Brought in '+fmtN(n)+' workout'+(n===1?'':'s')+' from '+nm); };
+  if(first){ sh.scrollTop=0; $('scrim').classList.add('on'); sh.classList.add('on'); }
+  else sh.scrollTop=top;
+}
+function impCommit(){
+  const V=IMPV, P=V.plan, lifts={}, names={}, map={}, keys=new Set(), byLib={};
+  const toLb=(w,u)=>{ w=+w||0; const kg=V.unit==='row'?/kg/.test(String(u||'')):V.unit==='kg'; return Math.round((kg?w*LB:w)*10)/10; };
+  P.names.forEach(N=>{ map[N.name]=N.lib||'-'; if(N.lib) (byLib[N.lib]=byLib[N.lib]||[]).push.apply(byLib[N.lib],V.byName[N.name]); });
+  Object.keys(byLib).forEach(lib=>{
+    const k=(LIBX[lib]||{}).kind||'load', ses={}, out=[];
+    byLib[lib].forEach(x=>{ (ses[x.key]=ses[x.key]||[]).push(x); });
+    Object.keys(ses).forEach(key=>{
+      const xs=ses[key];
+      let lastW=null;   /* a set at the same weight as the one before writes only its reps: 185x8,x7,135x12d */
+      const sets=xs.map(x=>{ let w=toLb(x.w,x.u); const r=Math.round(k==='time'?x.s:x.r); if(!(r>0)) return null;
+        if(w<0) w=-w;
+        const t=(w===lastW?'':w)+'x'+r+(x.type==='dropset'?'d':x.type==='failure'?'f':''); lastW=w; return t; }).filter(Boolean);
+      if(!sets.length) return;
+      const day=impDay(xs[0].ymd), rpe=Math.max(0,...xs.map(x=>+x.rpe||0));
+      const note=[...new Set(xs.map(x=>String(x.note||'').trim()).filter(Boolean))].join(' / ').slice(0,140);
+      const row=[day,sets.join(',')]; if(rpe||note) row.push(rpe>0&&rpe<=10?Math.round(rpe*2)/2:0); if(note) row.push(note);
+      out.push(row); keys.add(key);
+      if(xs[0].wk&&!names[day]) names[day]=xs[0].wk.slice(0,40);
+    });
+    if(out.length){ out.sort((a,b)=>a[0]-b[0]); lifts[lib]=out; }
+  });
+  const ds=[...keys].map(k=>k.slice(0,10)).sort();
+  S.imp=S.imp||{};
+  S.imp[V.src]={at:Date.now(), file:String(V.file||'').slice(0,80), unit:V.unit, n:keys.size, from:ds[0]||'', to:ds[ds.length-1]||'', map:map, lifts:lifts, names:names};
+  save();
+  track('import',{src:V.src, workouts:keys.size, lifts:Object.keys(lifts).length, unmatched:P.names.filter(x=>!x.lib).length});
+  return keys.size;
+}
+function impRemove(src){
+  const I=S.imp&&S.imp[src]; if(!I||I.gone) return;
+  ask({title:'Remove your '+IMP_NAME[src]+' history?', body:'The '+fmtN(I.n||0)+' workouts you brought in from '+IMP_NAME[src]+' come out of every lift’s history. Nothing you logged here changes.', yes:'Remove', danger:true})
+    .then(ok=>{ if(!ok) return; S.imp[src]={at:Date.now(), gone:true}; save(); renderAll(); toast(IMP_NAME[src]+' history removed'); track('import_removed',{src:src}); });
+}
+/* every imported session of one library lift, as history entries.
+   Built once per import, not on every save. */
+let IMPC={key:null};
+function impHist(libId){
+  const key=Object.keys(S.imp||{}).map(k=>k+':'+((S.imp[k]||{}).at||0)).join('|');
+  if(IMPC.key!==key) IMPC={key:key, by:{}};
+  if(IMPC.by[libId]) return IMPC.by[libId];
+  const out=[], k=(LIBX[libId]||{}).kind||'load';
+  impLive().forEach(src=>{ const rows=S.imp[src].lifts[libId]; if(!rows) return;
+    rows.forEach(r=>{ const d=impYmd(+r[0]);
+      let lw=0;
+      const sets=String(r[1]||'').split(',').map(t=>{ const m=t.match(/^(-?[\d.]*)x([\d.]+)([df]?)$/); if(!m) return null;
+        if(m[1]!=='') lw=+m[1]; const x={w:lw,r:+m[2]}; if(m[3]) x.k=m[3]; return x; }).filter(Boolean);
+      if(sets.length) out.push({pid:'@'+src, cyc:1, week:0, dayId:'', x:libId, imp:src,
+        e:{sets:sets, d:d, t:new Date(d+'T12:00:00').getTime(), k:k, rpe:+r[2]||0, note:r[3]||'', imp:src}}); }); });
+  IMPC.by[libId]=out; return out;
 }
 const CHEV='<svg viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></svg>';
 const rowEl=i=>$('setBox')?$('setBox').querySelector('.setrow[data-row="'+i+'"]'):null;
@@ -3591,13 +3910,22 @@ function allSessions(){
       if(lifts.length&&date) out.push({date:date,pid:pid,cyc:c,week:+w,dayId:dId,lifts:lifts});
     })));
   });
+  /* imported sessions, one card per app and day */
+  impLive().forEach(src=>{ const I=S.imp[src], by={};
+    Object.keys(I.lifts).forEach(lib=>impHist(lib).forEach(h=>{ if(h.imp===src) (by[h.e.d]=by[h.e.d]||[]).push({lib:lib,e:h.e}); }));
+    Object.keys(by).forEach(d=>out.push({date:d,pid:'@'+src,cyc:1,week:0,dayId:'',imp:src,name:(I.names||{})[impDay(d)]||'',lifts:by[d]})); });
   return out.sort((a,b)=>a.date<b.date?-1:a.date>b.date?1:0);
 }
+const nSets=e=>{ const n=doneSets(e).length; return n+' set'+(n===1?'':'s'); };
 function sessionCard(x){
+  if(x.imp){
+    const rows=x.lifts.map(l=>{ const L=LIBX[l.lib], b=bestSet(l.e); return '<div class="cal-l"><span>'+esc(L?L.name:l.lib)+'</span><b>'+(b&&L?fmtSet(libEx(L),b.w,b.r):'')+'</b><i>'+nSets(l.e)+'</i></div>'; }).join('');
+    return '<div class="cal-s"><div class="cal-sh"><b>'+esc(x.name||'Workout')+'</b><span>From '+esc(IMP_NAME[x.imp])+'</span></div>'+rows+'</div>';
+  }
   const P=S.programs[x.pid], d=P&&P.days.find(y=>y.id===x.dayId);
   const exName=id=>{ for(const dd of (P?P.days:[])){ const f=dd.exercises.find(y=>y.id===id); if(f) return f.name; } return id; };
   const plan=(PRESETS[x.pid]&&PRESETS[x.pid].name)||(P&&P.name)||'';
-  const rows=x.lifts.map(l=>{ const b=bestSet(l.e); return '<div class="cal-l"><span>'+esc(exName(l.x))+'</span><b>'+(b?fmtSet(exById(l.x),b.w,b.r):'')+'</b><i>'+doneSets(l.e).length+' sets</i></div>'; }).join('');
+  const rows=x.lifts.map(l=>{ const b=bestSet(l.e); return '<div class="cal-l"><span>'+esc(exName(l.x))+'</span><b>'+(b?fmtSet(exById(l.x),b.w,b.r):'')+'</b><i>'+nSets(l.e)+'</i></div>'; }).join('');
   const open=x.pid===S.pid&&x.cyc===cycleNo();
   return '<div class="cal-s"><div class="cal-sh"><b>'+esc(d?d.tab:x.dayId)+'</b><span>'+esc(plan)+' · '+(x.cyc>1?'cycle '+x.cyc+' · ':'')+'week '+x.week+'</span></div>'+rows+
     (open?'<button class="chip cal-go" data-go="'+x.week+'|'+esc(x.dayId)+'">Open this day</button>':'')+'</div>';
@@ -4082,6 +4410,12 @@ function dataHTML(){
     '<div class="segsm" id="segStats">'+
       '<button data-s="1" aria-pressed="'+(S.stats!==0)+'">On</button>'+
       '<button data-s="0" aria-pressed="'+(S.stats===0)+'">Off</button></div></div>'+
+    '<div class="lbl" style="margin:26px 0 4px">History from other apps</div>'+
+    impLive().map(k=>{ const I=S.imp[k]; return '<div class="srow"><div class="lab"><b>'+esc(IMP_NAME[k])+'</b><i>'+fmtN(I.n||0)+' workout'+(I.n===1?'':'s')+(I.from?' · '+esc(impRange(I.from,I.to)):'')+'</i></div>'+
+      '<button class="chip warn" data-impdel="'+k+'">Remove</button></div>'; }).join('')+
+    '<button class="act" id="actImpCsv">Import from Strong or Hevy</button>'+
+    '<p class="imp-help" style="margin:8px 0 0">Export your workouts as a CSV in Strong or Hevy (it is in their settings), then pick the file here. Your old sets show up in each lift’s history and count toward Best yet.</p>'+
+    '<input type="file" id="impIn" accept=".csv,text/csv,text/comma-separated-values,text/plain" hidden>'+
     '<div class="lbl" style="margin:26px 0 4px">Your data</div>'+
     '<button class="act" id="actSummary">Show this day\'s summary</button>'+
     '<button class="act" id="actCycle">Start a new cycle</button>'+
@@ -4407,6 +4741,9 @@ function wireProgram(){
       setTimeout(()=>URL.revokeObjectURL(a.href),1200); toast('Backup saved');
     };
     $('actImport').onclick=()=>$('fileIn').click();
+    $('actImpCsv').onclick=()=>{ buzz(8); $('impIn').click(); };
+    $('impIn').onchange=ev=>{ const f=ev.target.files[0]; ev.target.value=''; impOpen(f); };
+    document.querySelectorAll('[data-impdel]').forEach(b=>{ b.onclick=()=>impRemove(b.dataset.impdel); });
     $('fileIn').onchange=ev=>{
       const f=ev.target.files[0]; if(!f) return;
       const r=new FileReader();
@@ -4474,7 +4811,6 @@ function commitPending(){
   if(n) save();
   return n;
 }
-let receiptFile=null;
 /* strictly the next day in plan order; the last day rolls into the next
    week's first day; the end of week 12 is the end of the block */
 function nextDay(){
@@ -4537,7 +4873,7 @@ function showSummary(){
       '<div class="p-tot"><span>'+s.lifts+' of '+s.total+' lifts</span><span>'+fmtN(fmtE(s.tons))+' '+UNIT()+'</span></div>'+
       '<div class="p-sig">Proof beats promises.</div>'+
     '</div><div class="tear"></div></div>'+
-    '<div class="sumfoot"><button id="sumCopy">Copy</button><button id="sumShare">Share</button>'+
+    '<div class="sumfoot"><button id="sumShare">Share</button>'+
     '<button class="primary" id="sumDone" aria-label="'+(nd?'Go to '+esc(nd.day.tab)+', week '+nd.week:'Start the next cycle')+'">'+nextBtn+'</button></div>';
 
   const el=$('sum'); el.classList.add('on'); el.scrollTop=0;
@@ -4549,7 +4885,7 @@ function showSummary(){
   const text=[d.tab+' / Week '+S.week+' of '+WEEKS+' / '+PHASE[S.week].k]
     .concat(s.rows.map(r=>r.name+'  '+fmtSetTxt(r.ex,r.wt,r.reps)+' x '+r.n+' sets'+
       (r.diff>0?'  (+'+fmtS(r.ex,r.diff)+')':'')+(r.pb?'  BEST':'')))
-    .concat([s.sets+' sets · '+fmtN(fmtE(s.tons))+' '+UNIT()+' moved']).join('\n');
+    .concat([s.sets+' sets · '+fmtN(fmtE(s.tons))+' '+UNIT()+' moved','','Logged with '+APP_NAME+' · '+SHARE_LINK]).join('\n');
 
   $('sumDone').onclick=()=>{
     el.classList.remove('on'); document.body.style.overflow='';
@@ -4559,30 +4895,12 @@ function showSummary(){
     renderAll(); scrollTop();
     toast(nd.day.tab+' · week '+pad2(nd.week)+' · '+PHASE[nd.week].k);
   };
-  $('sumCopy').onclick=()=>{ track('receipt_copy');
-    const done=()=>toast('Copied');
-    if(navigator.clipboard&&navigator.clipboard.writeText) navigator.clipboard.writeText(text).then(done,()=>fallback(text,done));
-    else fallback(text,done);
-  };
-  /* the image is built as soon as the receipt opens, so the share sheet
-     can be called inside the tap that asks for it */
-  receiptFile=null;
-  receiptPNG(s,d,head,lede,date).then(f=>{ receiptFile=f; }).catch(()=>{});
-  $('sumShare').onclick=async()=>{ track('receipt_share');
-    buzz(10);
-    const f=receiptFile;
-    if(f&&navigator.share&&navigator.canShare&&navigator.canShare({files:[f]})){
-      try{ await navigator.share({files:[f],title:APP_NAME+' · '+d.tab+' · week '+S.week}); return; }
-      catch(e){ if(e&&e.name==='AbortError') return; }
-    }
-    if(f){
-      const a=document.createElement('a'); a.href=URL.createObjectURL(f); a.download=f.name;
-      document.body.appendChild(a); a.click(); document.body.removeChild(a);
-      setTimeout(()=>URL.revokeObjectURL(a.href),1500); toast('Receipt saved'); return;
-    }
-    if(navigator.share){ try{ await navigator.share({text}); return; }catch(e){} }
-    fallback(text,()=>toast('Copied instead'));
-  };
+  /* both images are built just after the receipt opens (the print
+     animation gets the first frames), well before Share fades in, so the
+     share sheet can open inside the tap that asks for it */
+  const rf=receiptFiles={story:null,post:null};
+  setTimeout(()=>{ receiptBuild=buildReceiptFiles(rf,s,d,head,lede,date); },250);
+  $('sumShare').onclick=()=>{ buzz(10); shareSheet(text, APP_NAME+' · '+d.tab+' · week '+S.week); };
 }
 function fallback(txt,done){
   const ta=document.createElement('textarea');
@@ -4591,63 +4909,155 @@ function fallback(txt,done){
   try{ document.execCommand('copy'); done(); }catch(e){ toast('Could not copy'); }
   document.body.removeChild(ta);
 }
+/* The link people see on anything shared: the app's home, never the test copy */
+const SHARE_LINK=(location.host+location.pathname).replace(/index\.html$/,'').replace(/staging\/?$/,'').replace(/\/$/,'');
+const canvasFile=(c,name)=>new Promise((res,rej)=>c.toBlob(b=>b?res(new File([b],name,{type:'image/png'})):rej(new Error('no blob')),'image/png'));
+/* The Story: 1080 x 1920, the size Instagram Stories fill edge to edge.
+   The paper sits a touch off square on ink, as if just torn off, inside
+   the band Instagram leaves clear (its name bar covers the top, the reply
+   bar the bottom). The sign-off under it names the app and where to get it. */
+function drawStory(r){
+  const W=1080, H=1920, c=document.createElement('canvas'); c.width=W; c.height=H;
+  const x=c.getContext('2d');
+  x.fillStyle='#0B0B0B'; x.fillRect(0,0,W,H);
+  const top=230, bot=1330, sc=Math.min(860/r.width,(bot-top)/r.height), rw=r.width*sc, rh=r.height*sc;
+  x.save(); x.translate(W/2,(top+bot)/2); x.rotate(-1.2*Math.PI/180);
+  x.imageSmoothingQuality='high'; x.drawImage(r,-rw/2,-rh/2,rw,rh); x.restore();
+  x.textAlign='center';
+  x.font='600 22px "Martian Mono", ui-monospace, Menlo, monospace'; if('fontStretch' in x) x.fontStretch='normal';
+  x.fillStyle='#817E78'; x.fillText('LOGGED WITH',W/2,1414);
+  x.font='900 92px "Archivo", system-ui, sans-serif'; if('fontStretch' in x) x.fontStretch='expanded';
+  x.fillStyle='#DFFF00'; x.fillText(APP_NAME.toUpperCase(),W/2,1502);
+  x.font='500 24px "Martian Mono", ui-monospace, Menlo, monospace'; if('fontStretch' in x) x.fontStretch='normal';
+  x.fillStyle='#B9B4AA'; x.fillText(SHARE_LINK,W/2,1554);
+  return c;
+}
+let receiptFiles={story:null,post:null}, receiptBuild=null;
+/* writes into the receipt it was asked for, so a late build never lands
+   on the next day's receipt */
+function fontsReady(){
+  try{ return Promise.race([Promise.all(['italic 44px "Instrument Serif"','900 150px "Archivo"','600 30px "Archivo"','500 24px "Martian Mono"','600 24px "Martian Mono"']
+    .map(f=>document.fonts.load(f))).catch(()=>{}), new Promise(r=>setTimeout(r,1500))]); }catch(e){ return Promise.resolve(); }
+}
+function buildReceiptFiles(rf,s,d,head,lede,date){
+  return fontsReady().then(()=>drawReceiptFiles(rf,s,d,head,lede,date));
+}
+function drawReceiptFiles(rf,s,d,head,lede,date){
+  try{
+    const r=drawReceipt(s,d,head,lede,date), base='receipt-'+d.tab.toLowerCase().replace(/\s+/g,'-')+'-wk'+S.week;
+    return Promise.all([
+      canvasFile(drawStory(r),base+'-story.png').then(f=>{ rf.story=f; }),
+      canvasFile(r,base+'.png').then(f=>{ rf.post=f; })
+    ]).catch(()=>{});
+  }catch(e){ return Promise.resolve(); }
+}
+function saveFile(f){
+  const a=document.createElement('a'); a.href=URL.createObjectURL(f); a.download=f.name;
+  document.body.appendChild(a); a.click(); document.body.removeChild(a);
+  setTimeout(()=>URL.revokeObjectURL(a.href),1500); toast('Receipt saved');
+}
+function copyText(text){
+  const done=()=>toast('Copied');
+  if(navigator.clipboard&&navigator.clipboard.writeText) navigator.clipboard.writeText(text).then(done,()=>fallback(text,done));
+  else fallback(text,done);
+}
+/* navigator.share runs inside the tap: iOS only opens the share sheet
+   from a direct tap, so nothing here waits on anything first */
+function shareFile(f,text,title){
+  if(f&&navigator.share&&navigator.canShare&&navigator.canShare({files:[f]})){
+    navigator.share({files:[f],title:title}).catch(e=>{ if(!(e&&e.name==='AbortError')) saveFile(f); });
+    return;
+  }
+  if(f){ saveFile(f); return; }
+  if(navigator.share){ navigator.share({text:text}).catch(()=>{}); return; }
+  fallback(text,()=>toast('Copied instead'));
+}
+/* Share: the Story or just the paper, each with a preview, or the text */
+function shareSheet(text,title){
+  if(dlgDone) dlgDone(false);
+  const el=$('dlg'), act=el.querySelector('.dlg-act'), keep=act.innerHTML, urls=[];
+  $('dlgT').textContent='Share your receipt'; $('dlgB').textContent='';
+  act.classList.add('list');
+  const thumb=k=>{ const f=receiptFiles[k]; if(!f) return '<span class="shr-img shr-wait"></span>';
+    const u=URL.createObjectURL(f); urls.push(u); return '<img class="shr-img" src="'+u+'" alt="">'; };
+  const paint=()=>{ act.querySelectorAll('.shr').forEach(b=>{ const k=b.dataset.k, cur=b.querySelector('.shr-img');
+    if(cur&&cur.tagName!=='IMG'&&receiptFiles[k]){ const t=document.createElement('div'); t.innerHTML=thumb(k); cur.replaceWith(t.firstChild); } }); };
+  act.innerHTML='<div class="shr-row">'+
+      '<button class="shr" data-k="story" aria-label="Share as a Story, sized for Instagram">'+thumb('story')+'<b>Story</b><i>Sized for Instagram</i></button>'+
+      '<button class="shr" data-k="post" aria-label="Share just the receipt">'+thumb('post')+'<b>Receipt</b><i>Just the paper</i></button></div>'+
+    '<button class="opt" data-k="copy">Copy as text</button><button class="opt-no">Cancel</button>';
+  const key=e=>{ if(e.key==='Escape') finish(); };
+  function finish(){
+    if(dlgDone!==finish) return;
+    dlgDone=null; el.classList.remove('on'); document.removeEventListener('keydown',key);
+    act.classList.remove('list'); act.innerHTML=keep; urls.forEach(u=>URL.revokeObjectURL(u));
+  }
+  dlgDone=finish;
+  act.querySelectorAll('.shr').forEach(b=>{ b.onclick=()=>{ const k=b.dataset.k;
+    track('receipt_share',{kind:k}); buzz(10); shareFile(receiptFiles[k],text,title); finish(); }; });
+  act.querySelector('[data-k="copy"]').onclick=()=>{ track('receipt_copy'); finish(); copyText(text); };
+  act.querySelector('.opt-no').onclick=finish;
+  el.onclick=e=>{ if(e.target===el) finish(); };
+  document.addEventListener('keydown',key);
+  el.classList.add('on');
+  if(!receiptFiles.story||!receiptFiles.post) (receiptBuild||Promise.resolve()).then(()=>{ if(dlgDone===finish) paint(); });
+}
 /* Ink on paper, drawn by hand. Same content as the screen, sized for a
    phone share sheet. */
-function receiptPNG(s,d,head,lede,date){
-  return new Promise((res,rej)=>{
-    try{
-      const W=1080, P=84, rowH=64;
-      const H=700+s.rows.length*rowH+330;
-      const c=document.createElement('canvas'); c.width=W; c.height=H;
-      const x=c.getContext('2d');
-      const mono=(sz,wt)=>{ x.font=(wt||500)+' '+sz+'px "Martian Mono", ui-monospace, Menlo, monospace'; if('fontStretch' in x) x.fontStretch='normal'; };
-      const disp=(sz)=>{ x.font='900 '+sz+'px "Archivo", system-ui, sans-serif'; if('fontStretch' in x) x.fontStretch='semi-expanded'; };
-      const serif=(sz)=>{ x.font='italic '+sz+'px "Instrument Serif", Georgia, serif'; if('fontStretch' in x) x.fontStretch='normal'; };
-      x.fillStyle='#F2EEE5'; x.fillRect(0,0,W,H);
-      x.fillStyle='#6B675F'; mono(26,600);
-      x.fillText(APP_NAME.toUpperCase(),P,P+10);
-      x.textAlign='right'; x.fillText(date.toUpperCase(),W-P,P+10); x.textAlign='left';
-      mono(24,500); x.fillText(APP_EYEBROW.toUpperCase(),P,P+48);
-      x.fillText((d.tab+' / WEEK '+S.week+' OF '+WEEKS+' / '+PHASE[S.week].k).toUpperCase(),P,P+82);
-      x.fillStyle='#0B0B0B'; disp(150);
-      x.fillText(head.toUpperCase(),P-4,P+230);
-      serif(44); x.fillStyle='#0B0B0B';
-      /* wrap the lede */
-      const words=lede.split(' '); let line='', y=P+310;
-      words.forEach(w=>{ const t=line?line+' '+w:w; if(x.measureText(t).width>W-2*P){ x.fillText(line,P,y); y+=52; line=w; } else line=t; });
-      if(line){ x.fillText(line,P,y); y+=52; }
-      y+=30; x.fillRect(P,y,W-2*P,4); y+=40;
-      const stats=[[s.sets,'SETS DONE'],[s.beat,'BEAT LAST WEEK'],[fmtN(fmtE(s.tons)),UNIT().toUpperCase()+' MOVED']];
-      stats.forEach((st,i)=>{ const cx=P+i*((W-2*P)/3); disp(72); x.fillText(String(st[0]),cx,y+60); mono(20,500); x.fillStyle='#6B675F'; x.fillText(st[1],cx,y+96); x.fillStyle='#0B0B0B'; });
-      y+=130;
-      /* dashed rule */
-      x.setLineDash([8,10]); x.strokeStyle='rgba(11,11,11,.5)'; x.lineWidth=2; x.beginPath(); x.moveTo(P,y); x.lineTo(W-P,y); x.stroke(); x.setLineDash([]);
-      y+=52;
-      s.rows.forEach(r=>{
-        x.fillStyle='#0B0B0B'; x.font='600 30px "Archivo", system-ui, sans-serif'; if('fontStretch' in x) x.fontStretch='normal';
-        let nm=r.name; while(x.measureText(nm).width>540&&nm.length>4) nm=nm.slice(0,-2); if(nm!==r.name) nm=nm+'…';
-        x.fillText(nm,P,y);
-        if(r.pb){ const nw=x.measureText(nm).width; mono(18,600); x.strokeStyle='#0B0B0B'; x.lineWidth=2; x.strokeRect(P+nw+16,y-24,86,32); x.fillText('BEST',P+nw+28,y-2); }
-        mono(24,500); x.fillStyle='#6B675F'; x.textAlign='right';
-        x.fillText(rcptSet(r),W-P-130,y);
-        x.fillStyle=r.diff>0?'#0B0B0B':'#6B675F'; mono(24,r.diff>0?700:500);
-        x.fillText(r.diff===null?'new':r.diff>0?'+'+fmtS(r.ex,r.diff):r.diff===0?'=':fmtS(r.ex,r.diff),W-P,y);
-        x.textAlign='left';
-        x.fillStyle='rgba(11,11,11,.3)'; for(let k=P;k<W-P;k+=12) x.fillRect(k,y+22,4,2);
-        y+=rowH;
-      });
-      y+=10; x.fillStyle='#0B0B0B'; x.fillRect(P,y,W-2*P,4); y+=48;
-      mono(24,600); x.fillText((s.lifts+' OF '+s.total+' LIFTS'),P,y); x.textAlign='right'; x.fillText(fmtN(fmtE(s.tons))+' '+UNIT().toUpperCase(),W-P,y); x.textAlign='left';
-      y+=70; serif(36); x.fillStyle='#6B675F'; x.textAlign='center'; x.fillText('Proof beats promises.',W/2,y); x.textAlign='left';
-      /* tear */
-      x.fillStyle='#0B0B0B'; const ty=H-40;
-      x.fillRect(0,ty,W,40);
-      x.fillStyle='#F2EEE5';
-      for(let k=0;k<W;k+=28){ x.beginPath(); x.moveTo(k,ty); x.lineTo(k+28,ty); x.lineTo(k+14,ty+24); x.closePath(); x.fill(); }
-      c.toBlob(b=>{ if(!b) return rej(new Error('no blob'));
-        res(new File([b],'receipt-'+d.tab.toLowerCase().replace(/\s+/g,'-')+'-wk'+S.week+'.png',{type:'image/png'})); },'image/png');
-    }catch(e){ rej(e); }
+function drawReceipt(s,d,head,lede,date){
+  const W=1080, P=84, rowH=64;
+  /* the lede wraps first, so the paper is exactly as long as what is on it */
+  const lines=[]; { const m=document.createElement('canvas').getContext('2d'); m.font='italic 44px "Instrument Serif", Georgia, serif';
+    let line=''; lede.split(' ').forEach(w=>{ const t=line?line+' '+w:w; if(m.measureText(t).width>W-2*P&&line){ lines.push(line); line=w; } else line=t; }); if(line) lines.push(line); }
+  const H=924+lines.length*52+s.rows.length*rowH;
+  const c=document.createElement('canvas'); c.width=W; c.height=H;
+  const x=c.getContext('2d');
+  const mono=(sz,wt)=>{ x.font=(wt||500)+' '+sz+'px "Martian Mono", ui-monospace, Menlo, monospace'; if('fontStretch' in x) x.fontStretch='normal'; };
+  const disp=(sz)=>{ x.font='900 '+sz+'px "Archivo", system-ui, sans-serif'; if('fontStretch' in x) x.fontStretch='semi-expanded'; };
+  const serif=(sz)=>{ x.font='italic '+sz+'px "Instrument Serif", Georgia, serif'; if('fontStretch' in x) x.fontStretch='normal'; };
+  x.fillStyle='#F2EEE5'; x.fillRect(0,0,W,H);
+  x.fillStyle='#6B675F'; mono(26,600);
+  x.fillText(APP_NAME.toUpperCase(),P,P+10);
+  x.textAlign='right'; x.fillText(date.toUpperCase(),W-P,P+10); x.textAlign='left';
+  mono(24,500); x.fillText(APP_EYEBROW.toUpperCase(),P,P+48);
+  x.fillText((d.tab+' / WEEK '+S.week+' OF '+WEEKS+' / '+PHASE[S.week].k).toUpperCase(),P,P+82);
+  /* the headline fills the width but never runs off it ("Great work" is wider than "New best") */
+  x.fillStyle='#0B0B0B'; disp(150);
+  { const hw=x.measureText(head.toUpperCase()).width; if(hw>W-2*P+8) disp(Math.floor(150*(W-2*P+8)/hw)); }
+  x.fillText(head.toUpperCase(),P-4,P+230);
+  serif(44); x.fillStyle='#0B0B0B';
+  let y=P+310;
+  lines.forEach(t=>{ x.fillText(t,P,y); y+=52; });
+  y+=30; x.fillRect(P,y,W-2*P,4); y+=40;
+  const stats=[[s.sets,'SETS DONE'],[s.beat,'BEAT LAST WEEK'],[fmtN(fmtE(s.tons)),UNIT().toUpperCase()+' MOVED']];
+  stats.forEach((st,i)=>{ const cx=P+i*((W-2*P)/3); disp(72); x.fillText(String(st[0]),cx,y+60); mono(20,500); x.fillStyle='#6B675F'; x.fillText(st[1],cx,y+96); x.fillStyle='#0B0B0B'; });
+  y+=130;
+  /* dashed rule */
+  x.setLineDash([8,10]); x.strokeStyle='rgba(11,11,11,.5)'; x.lineWidth=2; x.beginPath(); x.moveTo(P,y); x.lineTo(W-P,y); x.stroke(); x.setLineDash([]);
+  y+=52;
+  s.rows.forEach(r=>{
+    x.fillStyle='#0B0B0B'; x.font='600 30px "Archivo", system-ui, sans-serif'; if('fontStretch' in x) x.fontStretch='normal';
+    let nm=r.name; while(x.measureText(nm).width>540&&nm.length>4) nm=nm.slice(0,-2); if(nm!==r.name) nm=nm+'…';
+    x.fillText(nm,P,y);
+    if(r.pb){ const nw=x.measureText(nm).width; mono(18,600); x.strokeStyle='#0B0B0B'; x.lineWidth=2; x.strokeRect(P+nw+16,y-24,86,32); x.fillText('BEST',P+nw+28,y-2); }
+    mono(24,500); x.fillStyle='#6B675F'; x.textAlign='right';
+    x.fillText(rcptSet(r),W-P-130,y);
+    x.fillStyle=r.diff>0?'#0B0B0B':'#6B675F'; mono(24,r.diff>0?700:500);
+    x.fillText(r.diff===null?'new':r.diff>0?'+'+fmtS(r.ex,r.diff):r.diff===0?'=':fmtS(r.ex,r.diff),W-P,y);
+    x.textAlign='left';
+    x.fillStyle='rgba(11,11,11,.3)'; for(let k=P;k<W-P;k+=12) x.fillRect(k,y+22,4,2);
+    y+=rowH;
   });
+  y+=10; x.fillStyle='#0B0B0B'; x.fillRect(P,y,W-2*P,4); y+=48;
+  mono(24,600); x.fillText((s.lifts+' OF '+s.total+' LIFTS'),P,y); x.textAlign='right'; x.fillText(fmtN(fmtE(s.tons))+' '+UNIT().toUpperCase(),W-P,y); x.textAlign='left';
+  y+=70; serif(36); x.fillStyle='#6B675F'; x.textAlign='center'; x.fillText('Proof beats promises.',W/2,y);
+  y+=50; mono(20,500); x.fillText(SHARE_LINK,W/2,y); x.textAlign='left';
+  /* tear */
+  x.fillStyle='#0B0B0B'; const ty=H-40;
+  x.fillRect(0,ty,W,40);
+  x.fillStyle='#F2EEE5';
+  for(let k=0;k<W;k+=28){ x.beginPath(); x.moveTo(k,ty); x.lineTo(k+28,ty); x.lineTo(k+14,ty+24); x.closePath(); x.fill(); }
+  return c;
 }
 
 /* ======================= DOCK + REST TIMER ===================
@@ -4982,6 +5392,7 @@ function fromV2(obj){
 }
 function normalise(){
   if(!S.programs) S.programs={};
+  if(S.imp&&(typeof S.imp!=='object'||Array.isArray(S.imp))) S.imp={};
   if(!PRESETS[S.pid]&&!isCustom(S.pid)) S.pid=DEFAULT_PID;
   if(!S.logs) S.logs={};
 
@@ -5115,6 +5526,8 @@ function mergeState(remote){
      finished cycle, never into the current one. A device ahead: this
      device's logs are filed as the finished cycle and the new one is taken. */
   S.arch=mergeArch(S.arch, remote.arch);
+  if(remote.imp&&typeof remote.imp==='object'){ S.imp=S.imp||{};
+    Object.keys(remote.imp).forEach(k=>{ const a=S.imp[k], b=remote.imp[k]; if(b&&(!a||(+b.at||0)>(+a.at||0))) S.imp[k]=b; }); }
   S.cyc=S.cyc||{}; S.logs=S.logs||{};
   const rlogs=remote.logs||{}, rcyc=remote.cyc||{};
   new Set(Object.keys(S.logs).concat(Object.keys(rlogs))).forEach(pid=>{
@@ -5418,7 +5831,7 @@ function showLift(ex){
   const many=hist.some(h=>h.pid!==S.pid);   /* name the plan once any row is from another one */
   const rows=hist.slice(0,60).map(h=>{ const b=bestSet(h.e);
     return '<div class="lh"><span class="lh-d">'+(h.e.d?esc(fmtShort(h.e.d)):'—')+'</span>'+
-      '<span class="lh-p">'+(many?esc(planName(h.pid))+' · ':'')+(h.cyc>1?'C'+h.cyc+' ':'')+'wk '+h.week+'</span>'+
+      '<span class="lh-p">'+(h.imp?esc(IMP_NAME[h.imp]):(many?esc(planName(h.pid))+' · ':'')+(h.cyc>1?'C'+h.cyc+' ':'')+'wk '+h.week)+'</span>'+
       '<b>'+(b?fmtSet(ex,b.w,b.r):'')+'</b><i>'+(b?fmtS(ex,b.est):'')+'</i></div>'; }).join('');
   const best=hist.reduce((m,h)=>{ const b=bestSet(h.e); return b&&(!m||b.est>m.est)?b:m; },null);
   $('shLiftIn').innerHTML=
@@ -5573,11 +5986,13 @@ function setupSW(){
 
 /* The library picker: type to filter, tap a lift. Resolves the library
    entry, {custom:true,name} for a lift that is not in it, or null.     */
-function pickLift(){
+/* o.own:false hides "your own lift", o.skip adds "Leave it out" (the import review) */
+function pickLift(o){
+  o=o||{};
   return new Promise(res=>{
     if(dlgDone) dlgDone(false);
     const el=$('dlg'), act=el.querySelector('.dlg-act'), keep=act.innerHTML;
-    $('dlgT').textContent='Add a lift'; $('dlgB').textContent='';
+    $('dlgT').textContent=o.title||'Add a lift'; $('dlgB').textContent=o.body||'';
     act.classList.add('list');
     act.innerHTML='<input class="lsearch" id="lsearch" type="search" placeholder="Search '+LIB.length+' lifts" autocomplete="off" aria-label="Search lifts">'+
       '<div class="llist" id="llist"></div><button class="opt-no">Cancel</button>';
@@ -5585,10 +6000,11 @@ function pickLift(){
     const paint=()=>{
       const t=normName(q.value), typed=q.value.trim();
       const hits=LIB.filter(x=>!t||t.split(' ').every(w=>normName(x.name+' '+x.alias.join(' ')+' '+(EQN[x.eq]||'')).includes(w)));
-      list.innerHTML=hits.map(x=>'<button class="opt" data-id="'+x.id+'"><span>'+esc(x.name)+'</span><i>'+esc(EQN[x.eq]||'')+'</i></button>').join('')+
-        '<button class="opt opt-own" data-id="__own"><span>'+(typed?'Add “'+esc(typed)+'” as your own':'Your own lift, not on the list')+'</span></button>';
+      list.innerHTML=(o.skip?'<button class="opt opt-own" data-id="__skip"><span>Leave it out</span></button>':'')+
+        hits.map(x=>'<button class="opt" data-id="'+x.id+'"><span>'+esc(x.name)+'</span><i>'+esc(EQN[x.eq]||'')+'</i></button>').join('')+
+        (o.own===false?'':'<button class="opt opt-own" data-id="__own"><span>'+(typed?'Add “'+esc(typed)+'” as your own':'Your own lift, not on the list')+'</span></button>');
       list.querySelectorAll('.opt').forEach(b=>{ b.onclick=()=>{ buzz(10);
-        finish(b.dataset.id==='__own'?{custom:true,name:typed}:LIBX[b.dataset.id]); }; });
+        finish(b.dataset.id==='__own'?{custom:true,name:typed}:b.dataset.id==='__skip'?{skip:true}:LIBX[b.dataset.id]); }; });
     };
     const key=e=>{ if(e.key==='Escape') finish(null); };
     function finish(v){
